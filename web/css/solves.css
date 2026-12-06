@@ -1,0 +1,75 @@
+/* Solves tab (table built by web/js/solves.js) and Recordings tab (cards built by web/js/recordings.js). */
+
+/* ---------- selection bar: shown when rows are ticked */
+.sel-bar {
+  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3); background: var(--accent-bg); border-radius: var(--radius-lg);
+}
+.sel-bar .select { width: auto; max-width: 320px; }
+#sel-count { font-weight: 500; }
+.sel-bar .btn--danger[data-armed] { background: var(--hold-bg); }
+
+/* ---------- table */
+.table-wrap { overflow-x: auto; }
+.table-wrap:has(tbody:empty) { display: none; }
+.solves-table th:first-child, .solves-table td:first-child { width: 40px; padding-left: var(--space-3); }
+.solves-table input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.solves-table tbody tr { cursor: pointer; }
+.solves-table tbody tr:has(input:checked) { background: var(--accent-bg); }
+/* columns: tick, #, time, ao5, ao12, star, videos, date, scramble; the figures right-aligned */
+.solves-table td:nth-child(2), .solves-table td:nth-child(3),
+.solves-table td:nth-child(4), .solves-table td:nth-child(5) { text-align: right; white-space: nowrap; }
+.solves-table td:nth-child(2) { color: var(--ink-3); }
+.solves-table td:nth-child(3) { font-weight: 500; }
+.solves-table td:nth-child(3) .muted { font-weight: 400; text-align: right; }
+.solves-table td:nth-child(8) { white-space: nowrap; font-size: var(--fs-sm); color: var(--ink-2); }
+.solves-table th:nth-child(6), .solves-table td:nth-child(6) { width: 40px; text-align: center; }
+.solves-table td.scr {
+  font: var(--fs-sm) var(--font-mono); color: var(--ink-2);
+  max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.play, .rc-star { display: inline-flex; vertical-align: -1px; }
+.play { color: var(--ink-3); margin-right: var(--space-1); }
+.rc-star { margin-left: 6px; color: var(--ink); }
+.pb {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 5px; margin-left: 6px; vertical-align: 1px;
+  border-radius: var(--radius-sm); background: var(--accent-bg); color: var(--accent);
+  font-size: var(--fs-xs); font-weight: 500; white-space: nowrap;
+}
+.star {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: none; cursor: pointer;
+  color: var(--ink-3);
+}
+.star:hover { background: var(--surface-2); color: var(--ink); }
+.star.on { color: var(--ink); }
+.clipdot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; background: var(--ink-3); }
+.clipdot.ok { background: var(--armed); }
+.clipdot.short { background: var(--warn); }
+.clipdot.failed { background: var(--rec); }
+
+/* ---------- recordings: a grid of video cards */
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
+.rec-card {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-lg);
+}
+.rc-open {
+  display: grid; gap: 2px; padding: 0 0 var(--space-2); border: 0; background: none; text-align: left; cursor: pointer;
+}
+.rc-open:hover .rc-time { text-decoration: underline; text-underline-offset: 3px; }
+.rec-card video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--stage); pointer-events: none; margin-bottom: var(--space-2); }
+.rec-card .rc-open > span { padding: 0 var(--space-3); font-size: var(--fs-sm); }
+.rec-card .rc-open > .rc-time { font-size: var(--fs-md); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); }
+.rc-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-1) var(--space-3) var(--space-3); margin-top: auto; }
+.rc-actions button {
+  height: var(--control-h-sm); padding: 0 var(--space-2); border: 1px solid var(--control); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 500; cursor: pointer;
+}
+.rc-actions button:hover { background: var(--hold-bg); color: var(--hold); }
+.rc-actions button[data-armed] { background: var(--hold-bg); color: var(--hold); border-color: color-mix(in srgb, var(--hold) 45%, var(--control)); }
+/* no recordings: keeps the frame, one sentence across the grid */
+.rec-grid > p.muted {
+  grid-column: 1 / -1; padding: var(--space-4);
+  border: 1px dashed var(--control); border-radius: var(--radius-lg);
+}

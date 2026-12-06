@@ -1,0 +1,17 @@
+# user data and downloads: never published (top folder only: web/vendor/ holds the QR code library and is published)
+/data/
+/vendor/
+# internal design notes
+docs/superpowers/
+.superpowers/
+graphify-out/
+.claude/
+# build and test leftovers
+__pycache__/
+*.pyc
+node_modules/
+test-results/
+playwright-report/
+*.part
+.DS_Store
+Thumbs.db

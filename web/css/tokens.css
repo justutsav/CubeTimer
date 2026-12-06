@@ -1,0 +1,135 @@
+/* Cube Timer design tokens. "Paper and ink": light theme is white paper with near-black ink,
+ * dark theme "Graphite" comes from the same tokens. See DESIGN.md for the rules.
+ *
+ * Every colour token is light-dark(<light>, <dark>), so the theme is chosen by color-scheme:
+ *   <html data-theme="light">   light (also the default with no attribute)
+ *   <html data-theme="dark">    Graphite
+ *   <html data-theme="system">  follows the operating system
+ *   .stage                      the camera stage: always black, always dark tokens inside
+ * light-dark() needs Chrome/Edge 123+. Read a token in JS through a computed colour
+ * (getComputedStyle(el).color), never the raw custom property: that returns the light-dark() text.
+ *
+ * Chart series validated with the dataviz skill's validate_palette.js, all pairs including the DNF
+ * red (--hold): light on #ffffff, dark on #161616, every check PASS (2026-12-05).
+ */
+
+@font-face {
+  font-family: "Geist";
+  src: url("../fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="system"] { color-scheme: light dark; }
+.stage { color-scheme: dark; }
+
+:root {
+  /* surfaces */
+  --bg:        light-dark(#ffffff, #111111);  /* page ground */
+  --surface:   light-dark(#ffffff, #161616);  /* panels, cards, modals, chart surface */
+  --surface-2: light-dark(#f3f3f3, #222222);  /* wells, hover, active pill, secondary button */
+  --stage:     #0b0b0b;                      /* camera stage, black in both themes */
+
+  /* ink: every tier that carries words is >= 4.5:1 on --bg, --surface and --surface-2 */
+  --ink:   light-dark(#111111, #f2f2f2);
+  --ink-2: light-dark(#555555, #b4b4b4);
+  --ink-3: light-dark(#6b6b6b, #959595);     /* meta, placeholders; never smaller than 11px */
+
+  /* lines */
+  --rule:    light-dark(#e6e6e6, #2a2a2a);   /* hairline between surfaces, card edges */
+  --rule-2:  light-dark(#f0f0f0, #1e1e1e);   /* row rules inside tables and lists */
+  --control: light-dark(#cfcfcf, #454545);   /* secondary button borders (the label identifies them) */
+  --field:   light-dark(#8a8a8a, #7a7a7a);   /* input, select, switch track: >= 3:1 (WCAG 1.4.11) */
+
+  /* the one accent: focus, selection, links, the main chart series */
+  --accent:    light-dark(#1d5fbf, #4a90e2);
+  --accent-bg: light-dark(#e8f0fb, #17263a);  /* pale tint: selected row, info banner */
+  --focus:     var(--accent);
+  --primary:    light-dark(#111111, #f2f2f2); /* the one filled button: near-black, inverted on dark */
+  --on-primary: light-dark(#ffffff, #111111);
+
+  /* functional colours (timer states and recording); never decoration */
+  --armed:  light-dark(#1d7a45, #3fc07a);    /* released-to-start: green */
+  --hold:   light-dark(#c4242a, #f2555a);    /* holding too short, DNF, danger */
+  --rec:    light-dark(#d1242b, #ff4d55);    /* recording dot */
+  --armed-bg: light-dark(#e3f4ea, #15291d);
+  --hold-bg:  light-dark(#fdecec, #2e1a1c);
+  --warn:     light-dark(#8a5a00, #e0a83a);
+  --warn-bg:  light-dark(#fff6df, #2c2412);
+
+  /* charts */
+  --chart-surface: var(--surface);
+  --chart-grid:    light-dark(#ececec, #262626);
+  --chart-axis:    light-dark(#bdbdbd, #4a4a4a);
+  --series-single: light-dark(#8c8c8c, #8a8a8a); /* context dots, neutral */
+  --series-ao5:    var(--accent);
+  --series-ao12:   light-dark(#00806b, #1fae8f);
+  --series-hist:   var(--accent);
+
+  /* cube stickers (data, same in both themes): white on top, green in front */
+  --cube-body: #151515;
+  --cube-u: #f4f4f2;  --cube-d: #f2cd1f;
+  --cube-f: #1e9e4a;  --cube-b: #2364c9;
+  --cube-r: #d3302f;  --cube-l: #f07c1b;
+
+  /* legacy names still read by JS and old CSS */
+  --paper:   var(--bg);
+  --paper-2: var(--surface-2);
+  --paper-3: var(--rule);
+
+  /* type */
+  --font-ui:   "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --fs-xs: 11px;      /* axis ticks, badges */
+  --fs-sm: 12px;      /* meta, table headers, kbd */
+  --fs-body: 14px;    /* body, cells, controls */
+  --fs-md: 16px;      /* card titles */
+  --fs-lg: 20px;      /* scramble, modal titles */
+  --fs-xl: 24px;      /* page title, KPI values */
+  --fs-timer: clamp(64px, 7vw, 104px);  /* side-panel numerals */
+  --lh-tight: 1.1;
+  --lh-body: 1.45;
+  --weight-numeral: 250;  /* big timer numerals */
+
+  /* space: 4px base */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+  --control-h: 32px;
+  --control-h-sm: 26px;
+  --row-h: 40px;
+
+  /* radius: tight pair, plus a full pill for switches */
+  --radius-sm: 4px;   /* chips, kbd, handles */
+  --radius: 6px;      /* controls */
+  --radius-lg: 8px;   /* panels, cards, modals */
+  --radius-pill: 999px;
+
+  /* elevation: only for what floats (menus, popovers, modals, toasts) */
+  --shadow-float: 0 4px 16px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.06);
+  --scrim: rgb(0 0 0 / 0.55);
+
+  /* motion */
+  --dur-1: 120ms;  /* hover, press */
+  --dur-2: 180ms;  /* menus, toggles */
+  --dur-3: 280ms;  /* modals, coach marks */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* layers */
+  --z-canvas-tools: 5;
+  --z-sticky: 10;
+  --z-menu: 20;
+  --z-modal: 30;
+  --z-coach: 40;
+  --z-toast: 50;
+}

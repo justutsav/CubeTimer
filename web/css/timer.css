@@ -1,0 +1,82 @@
+/* Timer tab: scramble row, the stage column, the side panel (normal and edit mode).
+ * Grid from DESIGN.md: minmax(0, 1fr) 300px, gap and padding 16px. */
+
+#tab-timer {
+  display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4);
+  padding: var(--space-4); height: 100%; min-height: 0;
+}
+.timer-main { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; min-height: 0; }
+
+/* ---------- scramble: the moves to turn before the solve, centred, with "Show me" at the right */
+.scramble-row { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; }
+.scramble-row__label { font-size: var(--fs-sm); color: var(--ink-2); flex: none; width: 88px; }
+.scramble-row .scramble { flex: 1; min-width: 0; text-align: center; text-wrap: balance; }
+.scramble-row .btn { flex: none; }
+#scramble-player-root:empty { display: none; }
+
+/* ---------- side panel */
+.side { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+#side-normal, #side-edit { display: flex; flex-direction: column; gap: var(--space-5); padding-bottom: var(--space-4); }
+#side-edit { display: none; }
+body.editing #side-normal { display: none; }
+body.editing #side-edit { display: flex; }
+/* while editing, the canvas is the job: the scramble and its player step out of the way */
+body.editing .scramble-row, body.editing #scramble-player-root { display: none; }
+
+.side__timer { display: grid; gap: var(--space-1); }
+.side-time { font-size: var(--fs-timer); white-space: nowrap; text-align: right; } /* right edge fixed: digits stay still while running, in line with the figures below */
+/* A minute or more does not fit the 300px column at full size (measured in Geist: 3.25em, 3.81em and 4.39em wide
+   for 1, 2 and 3 digits of minutes). The line keeps its height, so nothing below moves when the size steps down. */
+.side-time { line-height: var(--fs-timer); }
+.side-time[data-min="1"] { font-size: min(var(--fs-timer), 90px); }
+.side-time[data-min="2"] { font-size: min(var(--fs-timer), 76px); }
+.side-time[data-min="3"] { font-size: min(var(--fs-timer), 66px); }
+.side__sec { display: grid; gap: var(--space-2); }
+.side__head { font-size: var(--fs-body); font-weight: 600; }
+
+/* the line under the time says what the timer wants next (text by state, no script needed) */
+.timer-state { font-size: var(--fs-body); color: var(--ink-2); min-height: 1.45em; }
+.timer-state::after { content: "Hold Space until the time turns green"; }
+.side-time.holding + .timer-state { color: var(--hold); }
+.side-time.holding + .timer-state::after { content: "Keep holding…"; }
+.side-time.armed + .timer-state { color: var(--armed); }
+.side-time.armed + .timer-state::after { content: "Let go to start"; }
+body.running .timer-state::after { content: "Press any key to stop"; }
+
+/* averages: a two-column key-value list, figures right-aligned (filled by solves.js) */
+.side-stats {
+  display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+.side-stats > span { color: var(--ink-2); }
+.side-stats > b { text-align: right; font-weight: 500; }
+.side-stats > .new {
+  grid-column: 1 / -1; justify-self: start;
+  display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--radius-sm);
+  background: var(--armed-bg); color: var(--armed); font-size: var(--fs-xs); font-weight: 500;
+}
+
+.last-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.last-actions .btn kbd, .del-confirm .btn kbd, .overlay__bar .btn kbd { margin-right: 2px; }
+.del-confirm {
+  display: grid; gap: var(--space-2); padding: var(--space-3);
+  background: var(--hold-bg); border-radius: var(--radius-lg);
+}
+.del-confirm p { font-weight: 500; }
+.del-confirm__actions { display: flex; gap: var(--space-2); }
+
+.hint { font-size: var(--fs-sm); color: var(--ink-2); margin-top: auto; }
+.hint kbd { vertical-align: 1px; }
+
+/* ---------- edit mode side: title, the elements panel (Task 10 fills it), Done */
+.side-edit__head { display: grid; gap: var(--space-1); }
+.side-edit__head h2 { font-size: var(--fs-md); }
+.side-edit__head p { font-size: var(--fs-sm); }
+#elements-panel:empty { display: none; }
+.side-edit__done { align-self: stretch; }
+
+@media (max-width: 900px) {
+  #tab-timer { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .canvas-wrap { min-height: 56vw; }
+  .scramble-row__label { display: none; }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "cubetimer-dev",
+  "private": true,
+  "description": "Dev tooling only: browser tests. The app itself has no npm dependencies.",
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

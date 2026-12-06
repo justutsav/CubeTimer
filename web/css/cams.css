@@ -1,0 +1,63 @@
+/* Camera list in the side panel (cards built by web/js/campanel.js). Task 9 extends this file. */
+
+.cam-panel { display: grid; gap: var(--space-2); }
+.cam-card {
+  display: grid; gap: var(--space-2); padding: var(--space-3);
+  background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-lg);
+}
+.cam-card .top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.cam-card .top b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-card .top .muted { margin-left: auto; font-size: var(--fs-xs); font-weight: 500; color: var(--ink-2); flex: none; }
+.cam-card .dot.live { background: var(--armed); }
+.cam-card .dot.rec { background: var(--rec); }
+.cam-card .dot.err { background: var(--warn); }
+.cam-card .sub { font-size: var(--fs-sm); color: var(--ink-2); margin-top: -4px; padding-left: 16px; }
+.cam-card .sub.rec { color: var(--rec); }
+.cam-card .switches { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+
+/* camera switches: small chips; "on" reads as pressed */
+.cam-card .sw {
+  display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-h-sm); padding: 0 var(--space-2);
+  border: 1px solid var(--control); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); white-space: nowrap; cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out);
+}
+.cam-card .sw:hover { background: var(--surface-2); color: var(--ink); }
+.cam-card .sw.on { background: var(--surface-2); border-color: var(--ink-3); color: var(--ink); }
+.cam-card .sw.rec.on { background: var(--hold-bg); border-color: color-mix(in srgb, var(--rec) 45%, var(--control)); color: var(--rec); }
+.cam-card .sw:disabled { color: var(--ink-3); background: var(--surface-2); border-color: var(--rule); cursor: not-allowed; }
+
+/* no camera yet: the frame stays, one sentence */
+.cam-panel > p.muted {
+  padding: var(--space-3); border: 1px dashed var(--control); border-radius: var(--radius-lg);
+  font-size: var(--fs-sm);
+}
+.cam-panel > p.muted::after { content: " Add one with Add camera under the canvas: each solve is then saved as a video."; }
+
+body.running .cam-panel { pointer-events: none; }
+
+/* ---------- Add camera dialog (web/js/cams/addcam.js) */
+.addcam { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.addcam__sec { display: grid; gap: var(--space-3); align-content: start; }
+.addcam__sec h3 { display: flex; align-items: center; gap: var(--space-2); }
+.addcam__sec h3 .icon { color: var(--ink-2); }
+.addcam__sec > .muted { font-size: var(--fs-sm); margin-top: calc(-1 * var(--space-2)); }
+.addcam__devs { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.addcam__devs > .empty, .addcam__devs > p { grid-column: 1 / -1; }
+.addcam__dev .card__title { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.addcam__msg {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-2);
+  color: var(--ink-2); font-size: var(--fs-sm); text-align: center; color-scheme: dark;
+}
+.addcam__phone { display: flex; gap: var(--space-4); align-items: flex-start; }
+/* the code stays dark on white in both themes: phone cameras read it best that way */
+.addcam__qr { flex: none; width: 168px; aspect-ratio: 1; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: #fff; }
+.addcam__qr svg { width: 100%; height: 100%; }
+.addcam__steps { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+.addcam__note { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--warn-bg); color: var(--ink); }
+.addcam__note .icon { color: var(--warn); }
+.addcam__status { font-size: var(--fs-sm); color: var(--ink-2); min-height: 1.45em; }
+.addcam__status.is-ok { color: var(--armed); font-weight: 500; }
+.addcam__privacy { font-size: var(--fs-sm); color: var(--ink-2); }
+.addcam__actions { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+@media (max-width: 420px) { .addcam__phone { flex-direction: column; } }

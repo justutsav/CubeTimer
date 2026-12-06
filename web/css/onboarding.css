@@ -1,0 +1,87 @@
+/* First run (onboarding.js) and the tour (coach.js). Tokens from tokens.css, components from base.css:
+ * the dialog is .modal.modal--wide, the step bar is .stepper, the tour is .coach (spot + popover). */
+
+/* ---------- first run */
+.onb .modal__head img { width: 22px; height: 22px; flex: none; }
+.onb__stepper { padding: 0 var(--space-5) var(--space-5); }
+.onb__step {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6);
+  align-items: stretch; min-height: 300px;
+}
+.onb__text { display: grid; gap: var(--space-4); align-content: start; }
+.onb__text h3 { font-size: var(--fs-xl); letter-spacing: -0.02em; }
+.onb__lead { color: var(--ink-2); max-width: 46ch; }
+.onb__status { min-height: 1.45em; color: var(--ink-2); }
+.onb__status.is-bad { display: flex; gap: var(--space-2); color: var(--ink); }
+.onb__status.is-bad > .icon { margin-top: 2px; color: var(--warn); }
+
+/* the right-hand well: shows what the step produces */
+.onb__well {
+  display: grid; align-content: start; gap: var(--space-3);
+  align-self: start; padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface-2);
+}
+.onb-preview__cap { font-size: var(--fs-sm); color: var(--ink-2); }
+.onb-preview__cap:not(:first-child) { margin-top: var(--space-3); }
+.onb-preview__bar {
+  display: flex; align-items: center; gap: var(--space-2); justify-self: start;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface);
+}
+.onb-preview__select {
+  display: inline-flex; align-items: center; gap: var(--space-2); max-width: 22ch;
+  height: var(--control-h-sm); padding: 0 var(--space-2);
+  border: 1px solid var(--field); border-radius: var(--radius); font-size: var(--fs-sm); font-weight: 500;
+}
+.onb-preview__select > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onb-kv {
+  display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-6); margin: 0;
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.onb-kv dt { color: var(--ink-2); }
+.onb-kv dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+
+/* camera step */
+.onb-choices { display: grid; gap: var(--space-2); }
+.onb-choice {
+  display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; text-align: left;
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--control); border-radius: var(--radius-lg);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+.onb-choice > .icon { margin-top: 1px; color: var(--ink-2); }
+.onb-choice:hover { background: var(--surface-2); }
+.onb-choice:active { transform: translateY(1px); }
+.onb-choice[aria-pressed="true"] { border-color: var(--ink); background: var(--surface-2); }
+.onb-choice[aria-pressed="true"] > .icon { color: var(--ink); }
+.onb-choice__title { display: block; font-weight: 500; }
+.onb-choice__sub { display: block; font-size: var(--fs-sm); color: var(--ink-2); }
+.onb-cam {
+  position: relative; align-self: start; aspect-ratio: 16 / 9; overflow: hidden;
+  display: grid; place-items: center; border-radius: var(--radius-lg);
+}
+.onb-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.onb-cam__empty { display: grid; justify-items: center; gap: var(--space-2); color: var(--ink-2); }
+
+/* practice step */
+.onb-howto { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-2); }
+.onb-howto li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.onb-practice {
+  align-self: stretch; min-height: 260px; place-content: center; justify-items: center;
+  text-align: center; gap: var(--space-2); cursor: default;
+}
+.onb-practice:focus-visible { outline-offset: -2px; } /* the dialog body scrolls: a ring outside would be cut off */
+.onb-practice__time { font-size: var(--fs-timer); }
+.onb-practice__state { color: var(--ink-2); min-height: 1.45em; }
+.onb-practice__state[data-state="holding"] { color: var(--hold); }
+.onb-practice__state[data-state="armed"] { color: var(--armed); }
+.onb-practice__tries { font-size: var(--fs-sm); color: var(--ink-2); min-height: 1.45em; }
+
+@media (max-width: 720px) {
+  .onb__step { grid-template-columns: 1fr; min-height: 0; gap: var(--space-5); }
+  .onb__stepper li { font-size: var(--fs-xs); }
+}
+
+/* ---------- tour: base.css draws the spot and the popover; this file adds the text rhythm */
+.coach__pop:focus { outline: none; } /* focus lands on the popover so its text is read; its buttons keep their ring */
+.coach__text { display: grid; gap: var(--space-1); }
+.coach__pop .coach__text p:first-child { color: var(--ink); }

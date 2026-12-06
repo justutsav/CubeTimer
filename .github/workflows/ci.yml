@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20" # `node --test tests/js/` takes a folder on Node 20
+
+      - name: Install ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Install ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: Python tests
+        run: python -m unittest discover -s tests -t .
+      - name: JS tests
+        run: node --test tests/js/
+      - name: Browser tests (installed Chrome, fake camera)
+        run: npm ci && npx playwright test
+
+      - name: Installer (macOS, Linux)
+        if: runner.os != 'Windows'
+        env:
+          CUBETIMER_SRC: ${{ github.workspace }}
+          CUBETIMER_HOME: ${{ runner.temp }}/Cube Timer O'Neil
+        run: bash install.sh </dev/null
+      - name: Installer (Windows PowerShell 5.1, the way "irm | iex" runs it)
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          CUBETIMER_SRC: ${{ github.workspace }}
+          CUBETIMER_HOME: ${{ runner.temp }}/Cube Timer O'Neil
+        run: |
+          Get-Content -Raw .\install.ps1 | Invoke-Expression
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'Cube Timer.lnk'))) { throw 'no Start menu shortcut' }
+      - name: Start the installed server and read /api/app
+        env:
+          CUBETIMER_HOME: ${{ runner.temp }}/Cube Timer O'Neil
+        shell: python
+        run: |
+          import os, subprocess, sys, time, urllib.request
+          home = os.environ["CUBETIMER_HOME"]
+          env = dict(os.environ, CUBETIMER_DATA=os.path.join(home, "data"), CUBETIMER_PORT="8841", CUBETIMER_CAMERAS="browser")
+          server = subprocess.Popen([sys.executable, os.path.join(home, "app", "server.py")], env=env)
+          try:
+              for _ in range(60):
+                  try:
+                      print(urllib.request.urlopen("http://127.0.0.1:8841/api/app", timeout=1).read().decode())
+                      break
+                  except OSError:
+                      time.sleep(0.5)
+              else:
+                  sys.exit("the installed server did not answer within 30 s")
+          finally:
+              server.terminate()
+
+      # the three steps below start the app the way a user does: through what the installer created
+      - name: Open from the Start menu shortcut (Windows, no console)
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          CUBETIMER_HOME: ${{ runner.temp }}/Cube Timer O'Neil
+          CUBETIMER_PORT: "8843"
+          CUBETIMER_CAMERAS: browser
+        run: |
+          $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'Cube Timer.lnk'))
+          Start-Process -FilePath $lnk.TargetPath -ArgumentList $lnk.Arguments -WorkingDirectory $lnk.WorkingDirectory
+          $ok = $false
+          foreach ($i in 1..60) {
+            try { $r = Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8843/api/app -TimeoutSec 2; Write-Host $r.Content; $ok = $true; break }
+            catch { Start-Sleep -Milliseconds 500 }
+          }
+          Get-NetTCPConnection -LocalPort 8843 -State Listen -ErrorAction SilentlyContinue |
+            ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+          if (-not $ok) {
+            Get-Content -LiteralPath (Join-Path $env:CUBETIMER_HOME 'data\server.log') -ErrorAction SilentlyContinue
+            throw 'the shortcut did not start the server within 30 s'
+          }
+      - name: Open the installed app (macOS, Linux)
+        if: runner.os != 'Windows'
+        env:
+          CUBETIMER_PORT: "8843"
+          CUBETIMER_CAMERAS: browser
+        run: |
+          if [ "$(uname)" = Darwin ]; then
+            "$HOME/Applications/Cube Timer.app/Contents/MacOS/cubetimer"
+          else
+            eval "$(sed -n 's/^Exec=//p' "$HOME/.local/share/applications/cubetimer.desktop")"
+          fi
+          for i in $(seq 60); do
+            if curl -fsS http://127.0.0.1:8843/api/app; then ok=1; break; fi
+            sleep 0.5
+          done
+          pkill -f "app/server.py" || true
+          [ -n "${ok:-}" ] || { cat "${{ runner.temp }}/Cube Timer O'Neil/data/server.log" || true; echo "the launcher did not start the server within 30 s"; exit 1; }

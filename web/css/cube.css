@@ -1,0 +1,101 @@
+/* 3D cube (web/js/cube/view.js), scramble player and notation lesson. Tokens and components only. */
+
+/* ---------- the cube: 27 cubies, --u is one cubie's edge (set by view.js) */
+.cube3d { width: calc(var(--u) * 5.6); aspect-ratio: 1; display: grid; place-items: center; perspective: calc(var(--u) * 20); flex: none; }
+.cube3d__view { position: relative; width: 0; height: 0; transform-style: preserve-3d; }
+.cubie {
+  position: absolute; width: var(--u); height: var(--u);
+  left: calc(var(--u) / -2); top: calc(var(--u) / -2);
+  transform-style: preserve-3d;
+}
+.cubie__face {
+  position: absolute; inset: 0; background: var(--cube-body);
+  border-radius: calc(var(--u) * 0.1); backface-visibility: hidden;
+}
+.sticker {
+  position: absolute; inset: calc(var(--u) * 0.06);
+  border-radius: calc(var(--u) * 0.13); background: var(--cube-body);
+  transition: opacity var(--dur-2) var(--ease-in-out);
+}
+.sticker[data-f="U"] { background: var(--cube-u); }
+.sticker[data-f="D"] { background: var(--cube-d); }
+.sticker[data-f="F"] { background: var(--cube-f); }
+.sticker[data-f="B"] { background: var(--cube-b); }
+.sticker[data-f="R"] { background: var(--cube-r); }
+.sticker[data-f="L"] { background: var(--cube-l); }
+/* while a layer turns, the rest of the cube steps back so the turning layer is unmistakable */
+.cube3d.is-moving .cubie:not(.is-turning) .sticker { opacity: 0.4; }
+
+/* direction arrow, drawn on the face whose turn the move follows */
+.cube-arrow {
+  position: absolute; width: calc(var(--u) * 3); height: calc(var(--u) * 3);
+  left: calc(var(--u) * -1.5); top: calc(var(--u) * -1.5);
+  display: none; pointer-events: none; backface-visibility: hidden;
+}
+.cube-arrow.is-on { display: block; }
+.cube-arrow svg { width: 100%; height: 100%; overflow: visible; }
+.cube-arrow__halo { fill: var(--cube-body); stroke: var(--cube-body); stroke-width: 11; stroke-linejoin: round; stroke-linecap: round; }
+.cube-arrow__line { fill: none; stroke: var(--cube-u); stroke-width: 5; stroke-linecap: round; }
+.cube-arrow__head { fill: var(--cube-u); stroke: var(--cube-u); stroke-width: 1.5; stroke-linejoin: round; }
+.cube-arrow.is-ccw .cube-arrow__arc { transform: scaleX(-1); transform-box: view-box; transform-origin: 50% 50%; }
+.cube-arrow__two {
+  display: none; font: 600 30px/1 var(--font-ui); text-anchor: middle; dominant-baseline: central;
+  fill: var(--cube-u); stroke: var(--cube-body); stroke-width: 7; stroke-linejoin: round; paint-order: stroke;
+}
+.cube-arrow.is-two .cube-arrow__two { display: block; }
+
+.cube-well {
+  display: grid; place-items: center; aspect-ratio: 1;
+  background: var(--surface-2); border-radius: var(--radius-lg); overflow: hidden;
+}
+
+/* ---------- scramble player (scrambleplayer.js), under the scramble */
+.cube-panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-5); align-items: center; padding: var(--space-4); }
+.cube-player__side { display: grid; gap: var(--space-3); min-width: 0; }
+.cube-player__head { display: flex; align-items: center; gap: var(--space-2); }
+.cube-player__head h3 { font-size: var(--fs-md); font-weight: 600; margin-right: auto; }
+.cube-player__moves { font: 400 var(--fs-lg) / 1.6 var(--font-mono); word-spacing: 0.15em; color: var(--ink); }
+.cube-player__moves span { padding: 1px 4px; margin: 0 -4px; border-radius: var(--radius-sm); }
+.cube-player__moves span.is-done { color: var(--ink-3); }
+.cube-player__moves span.is-current { background: var(--accent-bg); color: var(--ink); }
+.cube-player__now { font-size: var(--fs-body); color: var(--ink-2); min-height: 2lh; }
+.cube-player__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cube-player__controls [data-prev] .icon { transform: scaleX(-1); }
+.cube-player__controls .btn--primary { min-width: 104px; }
+.cube-player__speed { display: flex; align-items: center; gap: var(--space-2); margin-left: var(--space-4); font-size: var(--fs-sm); color: var(--ink-2); }
+.cube-player__speed .select { width: auto; }
+
+/* ---------- notation lesson (notation.js) */
+.notation { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-7); align-items: start; }
+.notation__lesson { display: grid; gap: var(--space-6); min-width: 0; }
+.notation__lead { font-size: var(--fs-md); line-height: 1.55; max-width: 62ch; }
+.notation__lead b { font-weight: 500; }
+.notation__marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: 1px solid var(--rule); border-radius: var(--radius-lg); }
+.notation__marks div { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3) var(--space-4); }
+.notation__marks div + div { border-left: 1px solid var(--rule); }
+.notation__marks dt { font-size: var(--fs-xl); line-height: 1.2; }
+.notation__marks dd { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.45; }
+.notation__group { display: grid; gap: var(--space-2); }
+.notation__group h3 { font-size: var(--fs-md); font-weight: 600; }
+.notation__group > p { font-size: var(--fs-sm); margin-bottom: var(--space-1); }
+.move-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-2); }
+.move { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: var(--space-2); text-align: left; height: auto; min-height: 52px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); }
+.move b { font: 500 var(--fs-lg) / 1 var(--font-mono); text-align: center; }
+.move span { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 400; white-space: normal; line-height: 1.35; }
+.notation__stage { position: sticky; top: var(--space-4); display: grid; gap: var(--space-3); }
+.cube-well--lg { width: 100%; }
+.notation__now { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: baseline; min-height: 2lh; }
+.notation__now b { font-size: var(--fs-xl); font-weight: 500; }
+.notation__now b:empty { display: none; }
+.notation__now span { font-size: var(--fs-body); }
+.notation__tools { display: flex; gap: var(--space-2); }
+.notation__hint { font-size: var(--fs-sm); }
+
+@media (max-width: 900px) {
+  .notation { grid-template-columns: minmax(0, 1fr); }
+  .notation__stage { position: static; order: -1; max-width: 360px; }
+  .cube-panel { grid-template-columns: minmax(0, 1fr); }
+  .cube-panel .cube-well { max-width: 220px; }
+  .notation__marks { grid-template-columns: minmax(0, 1fr); }
+  .notation__marks div + div { border-left: 0; border-top: 1px solid var(--rule); }
+}

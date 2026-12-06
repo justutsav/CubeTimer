@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube Timer</title>
+<!-- theme before first paint (no flash); theme.js keeps it in step with the saved pref -->
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "system"; } catch (e) {}</script>
+<link rel="icon" href="/web/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/web/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/web/icon-192.png">
+<link rel="stylesheet" href="/web/css/tokens.css">
+<link rel="stylesheet" href="/web/css/base.css">
+<link rel="stylesheet" href="/web/css/shell.css">
+<link rel="stylesheet" href="/web/css/timer.css">
+<link rel="stylesheet" href="/web/css/canvas.css">
+<link rel="stylesheet" href="/web/css/cams.css">
+<link rel="stylesheet" href="/web/css/solves.css">
+<link rel="stylesheet" href="/web/css/stats.css">
+<link rel="stylesheet" href="/web/css/modals.css">
+<link rel="stylesheet" href="/web/css/cube.css">
+<link rel="stylesheet" href="/web/css/guide.css">
+<link rel="stylesheet" href="/web/css/onboarding.css">
+<link rel="stylesheet" href="/web/css/help.css">
+</head>
+<body>
+<header class="appbar">
+  <h1 class="appbar__brand"><img src="/web/logo.svg" alt="" width="22" height="22">Cube Timer</h1>
+  <nav class="tabs" role="tablist" aria-label="Sections" data-tour="tabs">
+    <button class="tab" role="tab" data-tab="timer" aria-selected="true">Timer</button>
+    <button class="tab" role="tab" data-tab="solves" aria-selected="false">Solves</button>
+    <button class="tab" role="tab" data-tab="recordings" aria-selected="false">Recordings</button>
+    <button class="tab" role="tab" data-tab="stats" aria-selected="false">Stats</button>
+    <button class="tab" role="tab" data-tab="guide" aria-selected="false">Guide</button>
+  </nav>
+  <div class="appbar__right">
+    <span class="appbar__status" title="Cameras recording, and free space for videos">
+      <span class="dot rec-dot" id="rec-dot"></span><span id="rec-count">No cameras</span>
+      <span class="sep" aria-hidden="true">|</span><span id="disk" class="num">Disk space unknown</span>
+    </span>
+    <label class="appbar__profile"><span>Profile</span>
+      <select id="profile" class="select select--sm"></select>
+    </label>
+    <div class="popover-anchor">
+      <button id="new-profile" class="icon-btn" aria-label="Add a profile" title="Add a profile" data-icon="plus"></button>
+      <span class="popover profile-form" id="new-profile-form" hidden>
+        <label for="new-profile-name">New profile name</label>
+        <span class="profile-form__row">
+          <input type="text" id="new-profile-name" class="input input--sm" placeholder="For example, Sam" maxlength="40">
+          <button id="new-profile-ok" class="btn btn--sm btn--primary">Create</button>
+        </span>
+      </span>
+    </div>
+    <button id="theme-btn" class="icon-btn" aria-label="Switch to dark theme" title="Switch to dark theme"></button>
+    <div class="popover-anchor">
+      <button id="help-btn" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="help-menu" aria-label="Help" title="Help" data-icon="help" data-tour="help"></button>
+      <div id="help-menu" class="menu" role="menu" hidden>
+        <button role="menuitem" id="help-guide" data-icon="flag">Open the guide</button>
+        <button role="menuitem" id="help-tour" data-icon="play">Take the tour</button>
+        <hr>
+        <button role="menuitem" id="help-report" data-icon="warning">Report a problem</button>
+        <button role="menuitem" id="help-about" data-icon="help">About Cube Timer</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="banner banner--danger" id="banner" role="status" hidden></div>
+<main>
+  <section id="tab-timer" aria-label="Timer">
+    <div class="timer-main">
+      <div class="scramble-row" data-tour="scramble">
+        <span class="scramble-row__label">Scramble</span>
+        <div id="scramble" class="scramble" aria-live="polite">…</div>
+        <button id="scramble-show" class="btn btn--sm" data-icon="play">Show me</button>
+      </div>
+      <div id="scramble-player-root"></div>
+      <div class="canvas-wrap"><div id="canvas" class="canvas stage" aria-label="Camera canvas: what the recorded video will look like"></div></div>
+      <div class="canvas-bar" data-tour="layout">
+        <label class="canvas-bar__layout"><span>Layout</span> <select id="layout-select" class="select select--sm"></select></label>
+        <button id="edit-btn" class="btn btn--sm">Edit layout</button>
+        <button id="addcam-btn" class="btn btn--sm" data-icon="plus">Add camera</button>
+        <span class="edit-only">
+          <button id="undo-btn" class="icon-btn icon-btn--sm" aria-label="Undo" title="Undo (Ctrl+Z)" data-icon="undo" disabled></button>
+          <button id="redo-btn" class="icon-btn icon-btn--sm" aria-label="Redo" title="Redo (Ctrl+Y)" data-icon="redo" disabled></button>
+        </span>
+        <!-- the other layout tools live in the side panel while editing; a locked layout keeps Unlock here -->
+        <button id="lock-btn" class="btn btn--sm">Lock</button>
+        <span class="muted canvas-bar__note" id="cam-note"></span>
+      </div>
+    </div>
+    <aside class="side">
+      <div id="side-normal">
+        <div class="side__timer" data-tour="timer">
+          <div id="side-time" class="numeral side-time">0.00</div>
+          <p class="timer-state" aria-hidden="true"></p>
+        </div>
+        <div id="side-stats" class="side-stats"></div>
+        <div class="side__sec last-solve">
+          <h2 class="side__head">Last solve</h2>
+          <div class="last-actions">
+            <button id="act-plus2" class="btn btn--sm" title="Add a 2 second penalty"><kbd>2</kbd>+2</button>
+            <button id="act-dnf" class="btn btn--sm" title="Mark as did not finish"><kbd>D</kbd>DNF</button>
+            <button id="act-del" class="btn btn--sm btn--danger" title="Delete the last solve"><kbd>Backspace</kbd>Delete</button>
+          </div>
+          <div class="del-confirm" id="del-confirm" hidden>
+            <p>Delete the last solve and its videos?</p>
+            <span class="del-confirm__actions"><button id="del-yes" class="btn btn--sm btn--danger"><kbd>Enter</kbd>Delete</button><button id="del-no" class="btn btn--sm"><kbd>Esc</kbd>Keep it</button></span>
+          </div>
+        </div>
+        <div class="side__sec" data-tour="cameras">
+          <h2 class="side__head">Cameras</h2>
+          <div id="cam-panel" class="cam-panel"></div>
+        </div>
+        <p class="hint">Cameras start recording the moment you press <kbd>Space</kbd>. A solve that never starts is thrown away.</p>
+      </div>
+      <div id="side-edit">
+        <div class="side-edit__head">
+          <h2>Edit layout</h2>
+          <p class="muted">Drag a box to move it. Drag a corner to resize it. Changes save by themselves.</p>
+        </div>
+        <div id="elements-panel"></div>
+        <button class="btn btn--primary side-edit__done" id="edit-done" type="button">Done</button>
+      </div>
+    </aside>
+    <div hidden>
+      <div id="time" class="numeral">0.00</div>
+      <div id="stats-text" class="box-text"></div>
+      <div id="pb-text" class="box-text"></div>
+    </div>
+  </section>
+
+  <section id="tab-solves" class="page" hidden>
+    <div class="page__head">
+      <div class="page__title">
+        <h2>Solves</h2>
+        <p class="muted">Every timed solve. Click a row to watch its video. ao5 and ao12 are the average of the last 5 and 12 solves, without the best and worst one.</p>
+      </div>
+      <div class="page__tools">
+        <label class="field-inline">Show <select id="solves-scope" class="select select--sm"></select></label>
+        <button id="import-btn" class="btn btn--sm">Import from csTimer</button>
+        <input type="file" id="import-file" accept=".txt,.json,application/json,text/plain" hidden>
+      </div>
+    </div>
+    <p class="muted page__msg" id="import-msg" role="status"></p>
+    <div class="sel-bar" id="sel-bar" hidden>
+      <span id="sel-count"></span>
+      <select id="move-to" class="select select--sm" aria-label="Move the selected solves"></select>
+      <button id="sel-del" class="btn btn--sm btn--danger">Delete</button>
+      <button id="sel-clear" class="btn btn--sm btn--ghost">Clear</button>
+    </div>
+    <div class="empty" id="solves-empty" hidden>
+      <strong>No solves here yet</strong>
+      <span>Open the Timer tab, hold <kbd>Space</kbd> until the time turns green, then let go. Press any key to stop.</span>
+    </div>
+    <div class="panel table-wrap">
+      <table class="table solves-table">
+        <thead><tr>
+          <th class="sel"><input type="checkbox" id="sel-all" aria-label="Select all solves" title="Select all (Shift-click a row box to select a range)"></th>
+          <th class="num">#</th><th class="num">Time</th><th class="num">ao5</th><th class="num">ao12</th>
+          <th class="star-col"><span class="visually-hidden">Starred</span></th><th>Videos</th><th>Date</th><th>Scramble</th>
+        </tr></thead>
+        <tbody id="solves-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-recordings" class="page" hidden>
+    <div class="page__head">
+      <div class="page__title">
+        <h2>Recordings</h2>
+        <p class="muted">Every solve with video, newest first, from all sessions. Click one to watch it.</p>
+      </div>
+      <div class="page__tools"><span class="muted num" id="rec-count-label"></span></div>
+    </div>
+    <div class="rec-grid" id="rec-grid"></div>
+  </section>
+
+  <section id="tab-stats" class="page" hidden>
+    <div class="page__head">
+      <div class="page__title">
+        <h2>Stats</h2>
+        <p class="muted">Best times and averages. A DNF (did not finish) counts as the worst time in an average.</p>
+      </div>
+      <div class="page__tools"><label class="field-inline">Show <select id="stats-scope" class="select select--sm"></select></label></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="panel chart" id="chart-times">
+      <div class="chart__head">
+        <h3>Time per solve</h3>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--series-single)"></i>Single</span>
+          <span><i style="background:var(--series-ao5)"></i>ao5</span>
+          <span><i style="background:var(--series-ao12)"></i>ao12</span>
+          <span><i class="dot ring"></i>Best single</span>
+          <span><i class="tick" style="background:var(--hold)"></i>DNF</span>
+        </div>
+      </div>
+      <svg id="svg-times" role="img" aria-label="Solve times with ao5 and ao12"></svg>
+      <div class="tip" hidden></div>
+    </div>
+    <div class="panel chart" id="chart-hist">
+      <div class="chart__head">
+        <h3>How your times spread</h3>
+        <span class="muted legend">Solves per whole second, DNF left out</span>
+      </div>
+      <svg id="svg-hist" role="img" aria-label="Histogram of solve times"></svg>
+      <div class="tip" hidden></div>
+    </div>
+  </section>
+
+  <section id="tab-guide" class="page" hidden>
+    <div id="guide-root"></div>
+  </section>
+</main>
+
+<div class="modal modal--full overlay" id="cropper" role="dialog" aria-labelledby="crop-title" hidden>
+  <div class="overlay__bar">
+    <h2 id="crop-title"></h2>
+    <span class="crop-ratios" role="group" aria-label="Shape">Shape <button data-ratio="0" class="on">Free</button><button data-ratio="1.7778">16:9</button><button data-ratio="1.3333">4:3</button><button data-ratio="1">1:1</button><button data-ratio="0.5625">9:16</button></span>
+    <span class="overlay__actions"><button id="crop-full" class="btn btn--sm">Full frame</button><button id="crop-cancel" class="btn btn--sm"><kbd>Esc</kbd>Cancel</button><button id="crop-save" class="btn btn--sm btn--primary">Save crop</button></span>
+  </div>
+  <div class="crop-stage"><div class="crop-frame" id="crop-frame"><video id="crop-video" autoplay muted playsinline></video>
+    <div class="crop-rect" id="crop-rect"><div class="handle nw" data-handle="nw"></div><div class="handle ne" data-handle="ne"></div><div class="handle sw" data-handle="sw"></div><div class="handle se" data-handle="se"></div></div></div></div>
+  <p class="overlay__note">Drag the box to move it, drag a corner to resize it. Only this part is shown and saved (live view, clips and the composed video). The camera itself keeps filming its full frame.</p>
+</div>
+<div class="modal modal--full overlay" id="player" role="dialog" aria-labelledby="player-title" hidden>
+  <div class="overlay__bar">
+    <h2 id="player-title" class="num"></h2>
+    <span class="overlay__actions"><button id="player-view" class="btn btn--sm">Angles</button><button id="player-play" class="btn btn--sm btn--primary">Play</button><button id="player-close" class="btn btn--sm"><kbd>Esc</kbd>Close</button></span>
+  </div>
+  <div class="player-stage" id="player-stage"></div>
+  <div class="player-seek">
+    <input type="range" id="player-seek" min="0" max="1000" value="0" aria-label="Position in the video">
+    <span id="player-time" class="num">0:00 / 0:00</span>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="onboarding-root"></div>
+<div id="coach-root"></div>
+<script type="module" src="/web/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube Timer: cube dev page</title>
+<link rel="icon" href="/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/web/css/tokens.css">
+<link rel="stylesheet" href="/web/css/base.css">
+<link rel="stylesheet" href="/web/css/cube.css">
+<style>
+/* Dev page only: stands in for the Timer and Guide tabs while the real page is rebuilt. */
+body { background: var(--bg); color: var(--ink); }
+.dev-top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--rule); }
+.dev-top h1 { font-size: var(--fs-md); margin-right: auto; }
+.dev-main { display: grid; gap: var(--space-7); padding: var(--space-5); max-width: 1240px; }
+.dev-main > section { display: grid; gap: var(--space-3); }
+.dev-main h2 { font-size: var(--fs-lg); }
+.scramble-row { display: flex; align-items: center; gap: var(--space-3); }
+.scramble-row #scramble { flex: 1; text-align: center; font: 400 var(--fs-lg) / 1.4 var(--font-mono); }
+</style>
+</head>
+<body>
+<header class="dev-top">
+  <h1>Cube dev page</h1>
+  <button type="button" class="btn btn--sm" id="dev-theme">Dark theme</button>
+</header>
+<main class="dev-main">
+  <section aria-labelledby="dev-scr">
+    <h2 id="dev-scr">Scramble</h2>
+    <div class="scramble-row">
+      <div id="scramble">R U2 F' L2 D B2 U' R2 F2 L' U R' D2 B</div>
+      <button type="button" class="btn btn--sm" id="scramble-show">Show me</button>
+    </div>
+    <div id="scramble-player-root"></div>
+  </section>
+  <section aria-labelledby="dev-not">
+    <h2 id="dev-not">Notation</h2>
+    <div id="notation-root"></div>
+  </section>
+</main>
+<script type="module">
+import { init } from "/web/js/cube/scrambleplayer.js";
+import { mountNotation } from "/web/js/cube/notation.js";
+const html = document.documentElement;
+const themeBtn = document.getElementById("dev-theme");
+themeBtn.addEventListener("click", (e) => {
+  e.currentTarget.blur();
+  html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+  themeBtn.textContent = html.dataset.theme === "dark" ? "Light theme" : "Dark theme";
+});
+mountNotation(document.getElementById("notation-root"));
+init();
+</script>
+</body>
+</html>

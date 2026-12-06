@@ -1,0 +1,191 @@
+/* Guide tab (Task 13a): section list on the left, sections with animated pictures beside numbered steps.
+ * Tokens and components only (tokens.css, base.css). Pictures are inline SVG coloured by the classes below. */
+
+.guide { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+
+/* ---------- section list */
+.guide-nav { position: sticky; top: 0; display: grid; gap: var(--space-3); padding-top: var(--space-1); }
+.guide-nav h2 { font-size: var(--fs-xl); }
+.guide-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.guide-nav a {
+  display: block; padding: 6px var(--space-3); border-radius: var(--radius);
+  color: var(--ink-2); font-weight: 500;
+}
+.guide-nav a:hover { background: var(--surface-2); color: var(--ink); text-decoration: none; }
+.guide-nav a[aria-current] { background: var(--surface-2); color: var(--ink); }
+.guide-nav a:focus-visible, .guide a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- sections */
+.guide-body { display: grid; gap: var(--space-7); min-width: 0; max-width: 1000px; }
+.guide-sec { display: grid; gap: var(--space-5); align-content: start; }
+.guide-sec + .guide-sec { border-top: 1px solid var(--rule); padding-top: var(--space-6); scroll-margin-top: calc(var(--space-4) - var(--space-6)); }
+.guide-sec > h2 { font-size: var(--fs-xl); }
+.guide-sec h3 { font-size: var(--fs-md); }
+.guide-sec h4 { font-size: var(--fs-body); font-weight: 600; }
+.guide-lead { display: grid; gap: 2px; font-size: var(--fs-md); max-width: 70ch; }
+.guide-note { color: var(--ink-2); max-width: 70ch; }
+.guide code {
+  font: var(--fs-sm) var(--font-mono); background: var(--surface-2); border-radius: var(--radius-sm);
+  padding: 1px 5px; color: var(--ink); white-space: nowrap;
+}
+.guide strong { font-weight: 500; color: var(--ink); }
+
+/* a picture beside its written steps */
+.guide-block { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.guide-block--phone { grid-template-columns: 260px minmax(0, 1fr); }
+.anim--phone .anim__live .anim__svg { max-width: 200px; margin: 0 auto; }
+.guide-block__text { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.guide-steps { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-2); color: var(--ink-2); max-width: 70ch; }
+.guide-steps li { padding-left: var(--space-1); transition: color var(--dur-2) var(--ease-out); }
+.guide-steps li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.guide-steps li.is-now { color: var(--ink); }
+.guide-steps li.is-now::marker { color: var(--ink); font-weight: 600; }
+
+/* key list, terms, commands: a two-column key-value list */
+.guide-keys, .guide-terms, .guide-cmds { margin: 0; display: grid; gap: 0; max-width: 70ch; }
+.guide-keys > div, .guide-terms > div, .guide-cmds > div {
+  display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: var(--space-3); align-items: baseline;
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--rule-2);
+}
+.guide-keys > div:last-child, .guide-terms > div:last-child, .guide-cmds > div:last-child { border-bottom: 0; }
+.guide dt { font-weight: 500; }
+.guide dd { margin: 0; color: var(--ink-2); }
+
+/* connect: three ways, then what QR needs */
+.guide-connect { display: grid; gap: var(--space-7); }
+.guide-part { display: grid; gap: var(--space-5); }
+.guide-plain { display: grid; gap: var(--space-2); max-width: 70ch; }
+.guide-facts { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule); border-radius: var(--radius-lg); }
+.guide-facts > div { padding: var(--space-4); display: grid; gap: var(--space-2); align-content: start; }
+.guide-facts > div + div { border-left: 1px solid var(--rule); }
+.guide-facts ul, .guide-brands ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-2); color: var(--ink-2); }
+.guide-facts .guide-yes { list-style: none; padding: 0; }
+.guide-yes li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--space-2); }
+.guide-yes .icon { margin-top: 2px; color: var(--ink-2); }
+.guide-brands { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--surface-2); border-radius: var(--radius-lg); }
+.guide-brands p { color: var(--ink-2); }
+
+/* recordings: two columns */
+.guide-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); align-items: start; }
+.guide-cols > div { display: grid; gap: var(--space-3); }
+
+/* problems: one bordered list, title left, fix right */
+.guide-problems { border: 1px solid var(--rule); border-radius: var(--radius-lg); }
+.guide-prob { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-5); padding: var(--space-4) var(--space-5); }
+.guide-prob + .guide-prob { border-top: 1px solid var(--rule); }
+.guide-prob > div { display: grid; gap: var(--space-2); color: var(--ink-2); min-width: 0; }
+.guide-prob h3 { font-size: var(--fs-body); font-weight: 600; }
+.guide-cmds > div { padding: 6px 0; }
+.guide-report {
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  padding: var(--space-4) var(--space-5); background: var(--surface-2); border-radius: var(--radius-lg);
+}
+.guide-report > div { flex: 1 1 280px; display: grid; gap: 2px; }
+.guide-report p { color: var(--ink-2); }
+
+/* ---------- animations (anim.js) */
+.anim { margin: 0; display: grid; gap: var(--space-2); }
+.anim__well { background: var(--surface-2); border-radius: var(--radius-lg); padding: var(--space-3); }
+.anim__svg { width: 100%; height: auto; overflow: hidden; font-family: var(--font-ui); }
+.anim__bar { display: flex; align-items: center; gap: var(--space-1); min-height: var(--control-h-sm); }
+.anim__cap { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--ink); }
+.anim__count { font-size: var(--fs-sm); color: var(--ink-3); margin-right: var(--space-1); white-space: nowrap; }
+.anim__static { display: none; }
+
+/* pieces of the pictures */
+.anim svg text { fill: var(--ink); }
+.anim svg .mono { font-family: var(--font-mono); }
+.anim svg .num { font-variant-numeric: tabular-nums; }
+.anim svg .w2 { font-weight: var(--weight-numeral); }
+.anim svg .w5 { font-weight: 500; }
+.anim svg .w6 { font-weight: 600; }
+.anim svg .f-bg { fill: var(--bg); }
+.anim svg .f-surf { fill: var(--surface); }
+.anim svg .f-s2 { fill: var(--surface-2); }
+.anim svg .f-stage { fill: var(--stage); }
+.anim svg .f-ink { fill: var(--ink); }
+.anim svg .f-ink2 { fill: var(--ink-2); }
+.anim svg .f-ink3 { fill: var(--ink-3); }
+.anim svg .f-rule { fill: var(--rule); }
+.anim svg .f-accent { fill: var(--accent); }
+.anim svg .f-accentbg { fill: var(--accent-bg); }
+.anim svg .f-armed { fill: var(--armed); }
+.anim svg .f-primary { fill: var(--primary); }
+.anim svg .f-onprimary { fill: var(--on-primary); }
+.anim svg .f-scrim, .anim svg .f-chip { fill: var(--scrim); }
+.anim svg .f-none { fill: none; }
+.anim svg .f-white { color-scheme: dark; fill: var(--ink); }
+.anim svg .s-rule { stroke: var(--rule); }
+.anim svg .s-control { stroke: var(--control); }
+.anim svg .s-field { stroke: var(--field); }
+.anim svg .s-ink { stroke: var(--ink); }
+.anim svg .s-ink2 { stroke: var(--ink-2); }
+.anim svg .s-ink3 { stroke: var(--ink-3); }
+.anim svg .s-accent { stroke: var(--accent); }
+.anim svg .s-bg { stroke: var(--bg); }
+.anim svg .s-white { color-scheme: dark; stroke: var(--ink); }
+.anim svg .a-dark { color-scheme: dark; }   /* things on the black stage use the dark tokens, like .stage */
+.anim svg .a-light { color-scheme: light; } /* a QR code is dark on light in both themes */
+.anim svg .dash { fill: none; stroke: var(--ink-2); stroke-dasharray: 3 2; stroke-width: 1; }
+.anim svg .k-num { font-weight: var(--weight-numeral); }
+.anim svg .k-num.holding { fill: var(--hold); }
+.anim svg .k-num.armed { fill: var(--armed); }
+.anim svg .key__cap { fill: var(--surface); stroke: var(--control); }
+.anim svg .key__on { opacity: 0; }
+.anim svg .key.down .key__on { opacity: 1; }
+.anim svg .key.tap .key__on { animation: anim-key 0.7s var(--ease-out) 0.25s both; }
+.anim svg .sw__track { fill: var(--field); }
+.anim svg .sw__knob { fill: var(--surface); transition: transform var(--dur-3) var(--ease-in-out); }
+.anim svg .sw.on .sw__track { fill: var(--primary); }
+.anim svg .sw.on .sw__knob { fill: var(--on-primary); transform: translateX(10px); }
+
+/* what changes from step to step: fades and moves, transform and opacity only */
+.anim svg [data-on] { transition: opacity var(--dur-3) var(--ease-out); }
+.anim svg .is-off { opacity: 0; }
+.anim svg [data-at] { transition: transform 600ms var(--ease-in-out); }
+
+/* the pointer: a mouse arrow on computer pictures, a fingertip on phones; the ripple shows the click */
+.anim__ptr { transition: transform 550ms var(--ease-in-out), opacity var(--dur-2) var(--ease-out); }
+.anim__ptr.is-off { opacity: 0; }
+.anim__mouse { color-scheme: light; fill: var(--surface); stroke: var(--ink); stroke-width: 1.1; stroke-linejoin: round; }
+.anim__finger { fill: var(--accent); fill-opacity: 0.35; stroke: var(--accent); stroke-width: 1.5; }
+.anim__ptr:not(.is-finger) .anim__finger, .anim__ptr.is-finger .anim__mouse { display: none; }
+.anim__ripple { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.anim__ripple.go { animation: anim-tap 0.42s var(--ease-out) 0.5s; }
+.anim.is-paused svg *, .anim.is-paused .anim__ptr { animation-play-state: paused; }
+
+@keyframes anim-tap { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes anim-key { 0% { opacity: 0; } 15%, 60% { opacity: 1; } 100% { opacity: 0; } }
+
+/* still frames: the numbered sequence shown instead under reduced motion */
+.anim__static { list-style: none; margin: 0; padding: 0; counter-reset: frame; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+.anim--phone .anim__static { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.anim__static li { counter-increment: frame; display: grid; gap: var(--space-1); align-content: start; font-size: var(--fs-sm); color: var(--ink-2); }
+.anim__static li > span::before { content: counter(frame) ". "; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.anim__static .anim__well { padding: var(--space-2); }
+.anim__static *, .anim__static *::before { transition: none !important; animation: none !important; }
+.anim__static .anim__ripple.is-shown { opacity: 0.9; }
+.anim__static .key.tap .key__on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim__live { display: none; }
+  .anim__static { display: grid; }
+  .guide-block, .guide-block--phone { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 1100px) {
+  .guide-block { grid-template-columns: minmax(0, 1fr); }
+  .guide-block__fig { max-width: 440px; }
+  .guide-block--phone { grid-template-columns: 260px minmax(0, 1fr); }
+.anim--phone .anim__live .anim__svg { max-width: 200px; margin: 0 auto; }
+}
+@media (max-width: 900px) {
+  .guide { grid-template-columns: minmax(0, 1fr); }
+  .guide-nav { position: static; }
+  .guide-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .guide-block--phone, .guide-cols, .guide-facts, .guide-prob { grid-template-columns: minmax(0, 1fr); }
+  .guide-facts > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+  .guide-block__fig { max-width: 400px; }
+  .guide-block--phone .guide-block__fig { max-width: 260px; }
+  .guide-keys > div, .guide-terms > div, .guide-cmds > div { grid-template-columns: 80px minmax(0, 1fr); }
+}

@@ -1,0 +1,110 @@
+/* Camera canvas: the black 16:9 stage, its boxes (cameras, time, averages, PB) and the bar under it.
+ * Boxes are built by web/js/canvas.js. Inside .stage the tokens are always the dark ones.
+ * Task 10 (layout editor) extends this file. */
+
+/* the wrap takes the 16:9 height of its width, shrinking only when the window is short: the bar then sits right under the stage */
+.canvas-wrap { flex: 0 1 auto; width: 100%; aspect-ratio: 16 / 9; min-height: 0; display: grid; place-items: center; container-type: size; }
+.canvas {
+  position: relative; aspect-ratio: 16 / 9; width: min(100cqw, calc(100cqh * 16 / 9));
+  border: 1px solid var(--rule); border-radius: var(--radius-lg); overflow: hidden; /* the edge shows the stage on Graphite */
+}
+
+/* ---------- boxes */
+.box { position: absolute; container-type: size; overflow: hidden; border-radius: var(--radius-sm); }
+.box video { width: 100%; height: 100%; display: block; background: var(--stage); border-radius: inherit; }
+.box:has(> video) { background: #1b1b1b; }
+.box[data-id="timer"], .box[data-id="stats"], .box[data-id="pb"] { display: grid; place-items: center; }
+/* digits stay still while running: tabular figures, right-aligned in a box as wide as "00.00" (2.43em, measured in Geist 250) */
+#time { font-size: max(var(--fs-xs), 72cqh); white-space: nowrap; min-width: 2.45em; text-align: right; }
+.box-text { font-size: max(var(--fs-xs), 44cqh); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
+.box-text b { color: var(--ink); font-weight: 500; }
+#pb-text.new, #pb-text.new b { color: var(--armed); }
+
+/* camera label chip, bottom left: record toggle, name, link */
+.box .cam-label {
+  position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px);
+  display: flex; align-items: center; gap: 6px; padding: 2px 8px;
+  border-radius: var(--radius-sm); background: rgb(0 0 0 / 0.6);
+  font-size: var(--fs-sm); color: var(--ink); white-space: nowrap;
+}
+.box .cam-label .st { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+.box .rec {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  border: 0; background: none; padding: 0 2px; cursor: pointer;
+  font: 500 var(--fs-xs) / 1 var(--font-ui); color: var(--ink-2);
+}
+.box .rec:hover { color: var(--ink); }
+.box .rec.on { color: var(--rec); }
+/* what an offline or waiting camera is doing, in words, centred in its box */
+.box .cam-msg {
+  position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+  padding: var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); background: #161616;
+}
+.box.recording { box-shadow: inset 0 0 0 2px var(--rec); }
+
+/* ---------- edit mode: dashed outline, corner handles; the hovered or selected box shows its toolbar */
+body.editing .box { outline: 1px dashed var(--field); outline-offset: -1px; cursor: move; overflow: visible; } /* visible: the toolbar may sit just outside */
+body.editing .box:hover, body.editing .box.is-selected { outline: 2px solid var(--accent); }
+body.editing .box:hover { z-index: 1000 !important; } /* its toolbar above any neighbour; the saved z is untouched */
+body.editing .box video { pointer-events: none; }
+.handle {
+  display: none; position: absolute; z-index: var(--z-canvas-tools);
+  width: 12px; height: 12px; background: #fff; border: 2px solid var(--accent); border-radius: 2px;
+}
+body.editing .handle { display: block; }
+.handle.nw { left: 0; top: 0; cursor: nwse-resize; } .handle.ne { right: 0; top: 0; cursor: nesw-resize; }
+.handle.sw { left: 0; bottom: 0; cursor: nesw-resize; } .handle.se { right: 0; bottom: 0; cursor: nwse-resize; }
+.box-tools {
+  display: none; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: var(--z-canvas-tools);
+  gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--rule);
+}
+.box[data-tools="above"] .box-tools { top: auto; bottom: calc(100% + 6px); }
+.box[data-tools="below"] .box-tools { top: calc(100% + 6px); }
+body.editing .box:is(:hover, .is-selected) .box-tools { display: flex; }
+.box-tools button {
+  display: inline-flex; align-items: center; justify-content: center; min-width: var(--control-h-sm);
+  height: var(--control-h-sm); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--ink-2); font-size: var(--fs-sm); white-space: nowrap; cursor: pointer;
+}
+.box-tools button:has(> .icon) { padding: 0; }
+.box-tools button:hover { background: var(--surface-2); color: var(--ink); }
+.box-tools button[aria-pressed="true"] { color: var(--accent); }
+
+/* ---------- canvas bar: layout select, Edit layout, Add camera; edit tools only while editing */
+.canvas-bar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-height: var(--control-h); }
+.canvas-bar__layout { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); }
+.canvas-bar__layout .select { width: auto; max-width: 220px; color: var(--ink); }
+.canvas-bar__note { margin-left: auto; font-size: var(--fs-sm); }
+.edit-only { display: none; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+body.editing .edit-only { display: inline-flex; }
+/* a locked layout leaves edit mode: its Unlock button stays in the bar */
+#lock-btn { display: none; }
+body.layout-locked:not(.editing) #lock-btn { display: inline-flex; }
+
+/* ---------- camera not connected, while editing: a placeholder box with its name, placed in advance */
+.box .cam-msg b { color: var(--ink); font-weight: 500; }
+
+/* ---------- no camera on the canvas (outside edit mode): one line and an Add camera button */
+.canvas-hint {
+  position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); z-index: var(--z-canvas-tools);
+  display: flex; align-items: center; gap: var(--space-3); max-width: calc(100% - 32px);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--surface);
+  color: var(--ink-2); font-size: var(--fs-body); white-space: nowrap;
+}
+body.editing .canvas-hint { display: none; }
+
+/* ---------- Elements panel (#elements-panel, in place of the timer column while editing) */
+#elements-panel { display: grid; gap: var(--space-5); }
+.el-sec { display: grid; gap: var(--space-2); justify-items: start; }
+.el-sec > .list { justify-self: stretch; border: 1px solid var(--rule); border-radius: var(--radius-lg); }
+.el-row { gap: var(--space-2); padding-right: var(--space-2); }
+.el-row--cam { flex-wrap: wrap; row-gap: var(--space-1); }
+.el-row--cam .list__main { flex-basis: 100%; }  /* a camera has six tools: they go on their own line */
+.el-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.el-saveas:not([hidden]) { display: flex; gap: var(--space-2); justify-self: stretch; }
+.el-saveas .input { flex: 1; min-width: 0; }
+.el-note { font-size: var(--fs-sm); }
+.el-scenes li { border-bottom: 1px solid var(--rule-2); }
+.el-scenes li:last-child { border-bottom: 0; }
+.el-scene { width: 100%; justify-content: flex-start; border-radius: 0; }

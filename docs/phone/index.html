@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Cube Timer camera</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body data-state="loading">
+<main class="app">
+  <div class="view">
+    <video id="video" autoplay muted playsinline></video>
+    <p class="view__empty" id="view-empty">The camera picture shows here.</p>
+  </div>
+  <div class="panel">
+    <h1>Cube Timer camera</h1>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <p class="detail" id="detail"></p>
+    <label class="field" id="name-field">
+      <span>Name for this camera</span>
+      <input id="name" type="text" maxlength="40" autocomplete="off" placeholder="Phone">
+    </label>
+    <div class="actions">
+      <button class="btn btn--primary" id="start" type="button">Start camera</button>
+      <button class="btn" id="switch" type="button">Switch camera</button>
+      <button class="btn" id="stop" type="button">Stop</button>
+    </div>
+    <p class="note" id="note">Phone and computer must be on the same Wi-Fi. Video goes straight from this phone to your computer.</p>
+  </div>
+</main>
+<script src="peerjs.min.js"></script>
+<script src="pairing.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>

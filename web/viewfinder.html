@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Viewfinder</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; user-select: none; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #msg { position: fixed; left: 8px; bottom: 8px; color: #888; font: 12px monospace; }
+  /* in the black bar beside the 16:9 picture, which the laptop crops away.
+     shortcut: on a 16:9 screen (no bars) or when the crop can't be worked out, the button is filmed; hide it while recording if that phone is used */
+  #stop { position: fixed; left: 4px; top: 50%; transform: translateY(-50%); z-index: 2; font: 13px system-ui, sans-serif;
+          padding: 10px 8px; border-radius: 8px; border: 1px solid #444; background: #111; color: #bbb; }
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline></video>
+<div id="msg"></div>
+<button id="stop" hidden>Stop</button>
+<script>
+// Bare full-screen back camera for scrcpy screen capture on phones below Android 12.
+const msg = (t) => (document.getElementById("msg").textContent = t);
+// Phones with several rear sensors (depth/macro) may hand back a black one for facingMode alone,
+// so pick the lowest-numbered camera on the wanted side ("camera 0, facing back"); ?facing=front for selfie
+// side, ?cam=N overrides.
+const FACING = new URLSearchParams(location.search).get("facing") === "front" ? "front" : "back";
+async function backCameraId() {
+  const want = new URLSearchParams(location.search).get("cam");
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  const num = (d) => Number((d.label.match(/camera2? (\d+)/) || [0, 99])[1]);
+  const pick = want !== null ? cams.find((d) => num(d) === Number(want))
+    : cams.filter((d) => new RegExp(FACING, "i").test(d.label)).sort((a, b) => num(a) - num(b))[0];
+  return pick && pick.deviceId;
+}
+async function start() {
+  try {
+    const probe = await navigator.mediaDevices.getUserMedia({ video: true }); // unlocks device labels
+    probe.getTracks().forEach((t) => t.stop());
+    const id = await backCameraId();
+    const s = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { ...(id ? { deviceId: { exact: id } } : { facingMode: { ideal: FACING === "front" ? "user" : "environment" } }),
+               width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+    });
+    document.getElementById("v").srcObject = s;
+    const t = s.getVideoTracks()[0].getSettings();
+    msg("");
+    console.log("viewfinder", t.width, t.height, t.frameRate);
+  } catch (e) {
+    if (e.name === "NotReadableError") { msg("camera busy, retrying…"); setTimeout(start, 2000); return; } // still being released
+    msg("camera: " + e.name + " (allow camera access, then reload)");
+  }
+}
+// tell the laptop what we show: it starts recording only once camera + fullscreen are up,
+// and crops the capture to exactly the video area (no bars, no browser bits)
+function report() {
+  const v = document.getElementById("v"), dpr = devicePixelRatio, sw = innerWidth, sh = innerHeight;
+  const tr = v.srcObject && v.srcObject.getVideoTracks()[0];
+  let rect = null;
+  if (v.videoWidth) {
+    const a = v.videoWidth / v.videoHeight;
+    let w = sw, h = sw / a;
+    if (h > sh) { h = sh; w = sh * a; }
+    rect = [((sw - w) / 2) * dpr, ((sh - h) / 2) * dpr, w * dpr, h * dpr];
+  }
+  fetch("/api/viewfinder", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fullscreen: !!document.fullscreenElement, camera: !!(tr && tr.readyState === "live" && v.videoWidth),
+                           rect, screen: [sw * dpr, sh * dpr] }) }).catch(() => {});
+}
+setInterval(report, 1500);
+document.addEventListener("fullscreenchange", report);
+document.getElementById("v").addEventListener("playing", report);
+let lock = null;
+async function keepAwake() {
+  try { lock = await navigator.wakeLock.request("screen"); } catch {}
+}
+// only the visible tab may hold the camera (old/background tabs would block it with NotReadableError)
+document.addEventListener("visibilitychange", () => {
+  const v = document.getElementById("v");
+  if (document.visibilityState === "visible") { keepAwake(); start(); }
+  else if (v.srcObject) { v.srcObject.getTracks().forEach((t) => t.stop()); v.srcObject = null; }
+});
+// the laptop sends one tap (adb input tap) so fullscreen gets its user gesture and Chrome's toolbar goes away
+document.addEventListener("click", () => document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}));
+// "Stop" = cut the sending: the laptop stops filming, this page goes back to the Start camera page
+const CAM_ID = new URLSearchParams(location.search).get("id");
+const stopBtn = document.getElementById("stop");
+stopBtn.hidden = !CAM_ID;
+stopBtn.addEventListener("click", async (e) => {
+  e.stopPropagation(); // not a fullscreen tap
+  await fetch(`/api/phone/${encodeURIComponent(CAM_ID)}`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "stop" }) }).catch(() => {});
+  location.replace(`/web/phone.html?id=${encodeURIComponent(CAM_ID)}`);
+});
+start();
+keepAwake();
+</script>
+</body>
+</html>

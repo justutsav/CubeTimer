@@ -1,0 +1,79 @@
+/* Shell: the app bar, the banner, the tab pages and the popovers in the header.
+ * Values from DESIGN.md section 5 and the "screen patterns" block of web/dev/kit.html. */
+
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+main { flex: 1; min-height: 0; overflow: auto; }
+
+/* ---------- app bar: logo + name, underline tabs, status and controls on the right */
+.appbar {
+  flex: none; display: flex; align-items: center; gap: var(--space-4);
+  height: 52px; padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--rule); background: var(--bg);
+  position: relative; z-index: var(--z-sticky);
+}
+.appbar__brand {
+  display: flex; align-items: center; gap: var(--space-2); flex: none;
+  font-size: 15px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap;
+}
+.appbar__brand img { width: 22px; height: 22px; }
+.appbar .tabs { border-bottom: 0; align-self: stretch; gap: var(--space-4); margin-left: var(--space-4); }
+.appbar .tab { height: 52px; }
+.appbar__right { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.appbar__status {
+  display: flex; align-items: center; gap: var(--space-2); margin-right: var(--space-2);
+  font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap;
+}
+.appbar__status .sep { color: var(--control); }
+.rec-dot.on { background: var(--rec); }
+.appbar__profile { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); min-width: 0; }
+.appbar__profile .select { width: auto; max-width: 160px; text-overflow: ellipsis; color: var(--ink); }
+
+/* small floating panels anchored to a header button (new profile, help menu) */
+.popover-anchor { position: relative; display: flex; }
+.popover, .appbar .menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-menu);
+}
+.popover {
+  display: grid; gap: var(--space-2); width: 280px; padding: var(--space-3);
+  background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+}
+.popover > label { font-size: var(--fs-sm); color: var(--ink-2); }
+.profile-form__row { display: flex; gap: var(--space-2); }
+.appbar .menu { min-width: 220px; }
+
+/* ---------- banner under the header: icon, one sentence (text set by showBanner) */
+.banner { flex: none; }
+.banner--danger::before {
+  content: ""; flex: none; width: 16px; height: 16px; background: var(--hold);
+  -webkit-mask: var(--icon-warning) center / contain no-repeat; mask: var(--icon-warning) center / contain no-repeat;
+}
+:root {
+  --icon-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+/* ---------- tab pages (Solves, Recordings, Stats, Guide): one centred working column */
+.page { max-width: 1240px; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-7); display: grid; gap: var(--space-4); align-content: start; }
+.page__head { display: flex; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; }
+.page__title { flex: 1 1 420px; display: grid; gap: var(--space-1); min-width: 0; }
+.page__title h2 { font-size: var(--fs-xl); }
+.page__title p { max-width: 75ch; }
+.page__tools { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.page__msg:empty { display: none; }
+.field-inline { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); }
+.field-inline .select { width: auto; max-width: 260px; color: var(--ink); }
+
+/* ---------- while a solve is timed: the chrome steps back at once (no fade), the time and stage stay */
+body.running .appbar, body.running .canvas-bar, body.running .scramble-row,
+body.running #side-normal > :not(.side__timer) { opacity: 0.25; pointer-events: none; }
+
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  main { overflow: visible; }
+  .appbar { flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-4) 0; row-gap: 0; }
+  .appbar .tabs { order: 3; width: 100%; margin-left: 0; }
+  .appbar .tab { height: 40px; }
+  .appbar__status { display: none; }
+  .page { padding: var(--space-4); }
+}

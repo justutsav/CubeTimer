@@ -1,0 +1,40 @@
+/* Full-screen overlays that are not <dialog>s: the crop editor (#cropper) and the clip player (#player).
+ * They are div.modal.modal--full shown by removing [hidden]; inside, the stage colours (always dark).
+ * Dialogs built by features (<dialog class="modal"> in #modal-root) are styled by base.css. */
+
+.overlay {
+  position: fixed; inset: 16px; z-index: var(--z-modal); margin: 0;
+  width: auto; height: auto; padding: var(--space-4) var(--space-5) var(--space-5); gap: var(--space-4);
+  color: var(--ink); box-shadow: 0 0 0 100vmax var(--scrim), var(--shadow-float);
+}
+.overlay__bar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.overlay__bar h2 { font-size: var(--fs-lg); margin-right: auto; }
+.overlay__actions { display: flex; gap: var(--space-2); }
+.overlay__note { font-size: var(--fs-sm); color: var(--ink-2); max-width: 90ch; }
+.overlay .btn { background: var(--surface); }
+.overlay .btn--primary { background: var(--primary); }
+
+/* ---------- player */
+.player-stage {
+  flex: 1; min-height: 0; display: grid; gap: var(--space-4); align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+.player-stage.single { grid-template-columns: 1fr; }
+.player-stage video { width: 100%; max-height: calc(100dvh - 190px); background: #000; border-radius: var(--radius-lg); }
+.player-seek { display: flex; align-items: center; gap: var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
+.player-seek input { flex: 1; min-width: 0; height: var(--control-h-sm); accent-color: var(--accent); cursor: pointer; }
+
+/* ---------- crop editor */
+.crop-ratios { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-sm); color: var(--ink-2); }
+.crop-ratios button {
+  height: var(--control-h-sm); padding: 0 var(--space-2); margin-left: 2px;
+  border: 1px solid var(--control); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); cursor: pointer;
+}
+.crop-ratios button:hover { color: var(--ink); background: var(--surface-2); }
+.crop-ratios button.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.crop-stage { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.crop-frame { position: relative; overflow: hidden; max-width: 100cqw; max-height: 100cqh; }
+.crop-frame video { display: block; max-width: 100cqw; max-height: 100cqh; background: #000; }
+.crop-rect { position: absolute; outline: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.6); cursor: move; }
+.crop-rect .handle { display: block; }

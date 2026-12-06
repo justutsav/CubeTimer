@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube Timer design kit</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<style>
+/* Kit page only. The "screen patterns" block below is a reference for the tasks that own the
+ * real CSS (shell, timer, canvas, cams, cube, guide, onboarding): copy the values, not this file. */
+body { background: var(--bg); }
+.kit-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--rule); }
+.kit-top img { width: 28px; height: 28px; }
+.kit-top p { color: var(--ink-2); margin-left: auto; font-size: var(--fs-sm); }
+.themes { display: grid; grid-template-columns: 1fr 1fr; }
+.themes.only { grid-template-columns: 1fr; }
+.theme { background: var(--bg); color: var(--ink); padding: var(--space-6) var(--space-5); display: grid; gap: var(--space-7); align-content: start; min-width: 0; }
+.theme[data-scheme="dark"] { color-scheme: dark; }
+.theme[data-scheme="light"] { color-scheme: light; }
+.theme > h2 { font-size: var(--fs-xl); }
+.kit-sec { display: grid; gap: var(--space-4); }
+.kit-sec > h2 { font-size: var(--fs-md); padding-bottom: var(--space-2); border-bottom: 1px solid var(--rule); }
+.kit-sec > p { color: var(--ink-2); max-width: 70ch; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); align-items: start; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-2); }
+.sw { border: 1px solid var(--rule); border-radius: var(--radius-lg); overflow: hidden; font-size: var(--fs-xs); }
+.sw i { display: block; height: 40px; }
+.sw span { display: block; padding: var(--space-1) var(--space-2); color: var(--ink-2); font-family: var(--font-mono); }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--space-1); }
+.icons div { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-2) 0; font-size: var(--fs-xs); color: var(--ink-2); }
+.icons svg { color: var(--ink); }
+.demo-static .modal, .demo-static .menu, .demo-static .tooltip { position: static; margin: 0; }
+.demo-static .menu { width: 240px; align-self: start; }
+.demo-static .tooltip { justify-self: start; }
+.contrast td:nth-child(3), .contrast td:nth-child(4) { text-align: right; }
+
+/* ---------- screen patterns (reference) */
+.appbar { display: flex; align-items: center; gap: var(--space-4); height: 52px; padding: 0 var(--space-4); border-bottom: 1px solid var(--rule); background: var(--bg); }
+.appbar__brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+.appbar__brand img { width: 22px; height: 22px; }
+.appbar .tabs { border-bottom: 0; align-self: stretch; gap: var(--space-4); margin-left: var(--space-4); }
+.appbar .tab { height: 52px; }
+.appbar__right { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+.appbar__status { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); margin-right: var(--space-2); white-space: nowrap; }
+.appbar__status .sep { color: var(--rule); }
+
+.screen { border: 1px solid var(--rule); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); }
+.timer-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); padding: var(--space-4); }
+.timer-main { display: grid; gap: var(--space-3); min-width: 0; }
+.scramble-row { display: flex; align-items: center; gap: var(--space-3); }
+.scramble-row .scramble { flex: 1; text-align: center; }
+.canvas { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; }
+.box { position: absolute; overflow: hidden; border-radius: var(--radius-sm); container-type: size; }
+.box--cam { background: #1b1b1b; display: grid; place-items: center; }
+.box--cam img { width: 42%; opacity: 0.92; }
+.box__label { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: var(--radius-sm); background: rgb(0 0 0 / 0.6); font-size: var(--fs-sm); color: var(--ink); }
+.box__msg { color: var(--ink-2); font-size: var(--fs-sm); text-align: center; padding: var(--space-3); display: grid; gap: var(--space-2); justify-items: center; }
+.box--time { display: grid; place-items: center; }
+.box--time .numeral { font-size: 72cqh; }
+.box.is-recording { box-shadow: inset 0 0 0 2px var(--rec); }
+.canvas-bar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.canvas-bar .note { margin-left: auto; font-size: var(--fs-sm); color: var(--ink-2); }
+.side { display: grid; gap: var(--space-5); align-content: start; }
+.side .numeral { font-size: var(--fs-timer); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); font-variant-numeric: tabular-nums; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; text-align: right; font-weight: 500; }
+.side h3 { font-size: var(--fs-body); }
+.side__sec { display: grid; gap: var(--space-2); }
+.hint { font-size: var(--fs-sm); color: var(--ink-2); }
+
+/* edit mode: selection outline, eight handles, a box toolbar */
+.box.is-selected { outline: 2px solid var(--accent); outline-offset: -1px; }
+.box.is-editing { outline: 1px dashed rgb(255 255 255 / 0.45); outline-offset: -1px; }
+.handle { position: absolute; width: 10px; height: 10px; background: #fff; border: 2px solid var(--accent); border-radius: 2px; z-index: var(--z-canvas-tools); }
+.handle.nw { left: -1px; top: -1px; } .handle.ne { right: -1px; top: -1px; }
+.handle.sw { left: -1px; bottom: -1px; } .handle.se { right: -1px; bottom: -1px; }
+.handle.n { left: calc(50% - 5px); top: -1px; } .handle.s { left: calc(50% - 5px); bottom: -1px; }
+.handle.w { top: calc(50% - 5px); left: -1px; } .handle.e { top: calc(50% - 5px); right: -1px; }
+.box-tools { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px; border-radius: var(--radius); background: rgb(17 17 17 / 0.9); border: 1px solid var(--rule); z-index: var(--z-canvas-tools); }
+.box--placeholder { background: #161616; }
+.elements .list__row { padding-left: 0; padding-right: 0; }
+.elements__tools { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* cube panel (scramble player and notation) */
+.cube-panel { display: grid; grid-template-columns: 220px 1fr; gap: var(--space-5); align-items: center; }
+.cube-well { aspect-ratio: 1; display: grid; place-items: center; background: var(--surface-2); border-radius: var(--radius-lg); perspective: 700px; }
+.cube3d { --s: 96px; width: var(--s); height: var(--s); position: relative; transform-style: preserve-3d; transform: rotateX(-28deg) rotateY(-38deg); }
+.cube3d .face { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; background: var(--cube-body); border-radius: 6px; }
+.cube3d .face i { border-radius: 4px; }
+.cube3d .U { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
+.cube3d .F { transform: translateZ(calc(var(--s) / 2)); }
+.cube3d .R { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+.move-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-2); }
+.move { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: var(--space-2); text-align: left; height: auto; padding: var(--space-2); }
+.move b { font: 600 var(--fs-lg) / 1 var(--font-mono); }
+.move span { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 400; white-space: normal; }
+
+/* guide illustration: phone screen with a tap mark */
+.guide { display: grid; grid-template-columns: 200px 1fr; gap: var(--space-6); align-items: center; }
+.phone-ill { width: 180px; }
+.phone-ill .tap { transform-origin: 112px 151px; animation: tap 1.1s var(--ease-out) infinite; }
+@keyframes tap { 0% { transform: scale(0.5); opacity: 0.9; } 80%, 100% { transform: scale(1.6); opacity: 0; } }
+.guide ol { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-2); color: var(--ink-2); }
+.guide ol li::marker { color: var(--ink-3); }
+.guide ol strong { color: var(--ink); font-weight: 500; }
+
+/* stats chart */
+.chart-card { padding: var(--space-4); display: grid; gap: var(--space-3); }
+.chart-head { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.chart-head h3 { margin-right: auto; }
+.legend { display: flex; gap: var(--space-4); font-size: var(--fs-sm); color: var(--ink-2); }
+.legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; }
+.legend i.d { width: 8px; height: 8px; border-radius: 50%; }
+.chart-card svg { width: 100%; height: 220px; overflow: visible; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--rule); border-radius: var(--radius-lg); }
+.tiles div { padding: var(--space-3) var(--space-4); display: grid; gap: 2px; }
+.tiles div + div { border-left: 1px solid var(--rule); }
+.tiles small { color: var(--ink-2); font-size: var(--fs-sm); }
+.tiles b { font-size: var(--fs-xl); font-weight: 400; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .themes { grid-template-columns: 1fr; }
+  .timer-grid, .cube-panel, .guide { grid-template-columns: minmax(0, 1fr); }
+  .cube-well { max-width: 240px; }
+  .appbar { flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-4); }
+  .appbar .tabs { order: 3; width: 100%; margin-left: 0; }
+  .appbar .tab { height: 40px; }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .tiles div:nth-child(3) { border-left: 0; }
+  .tiles div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .panel:has(> .table) { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<header class="kit-top">
+  <img src="../logo.svg" alt="">
+  <h1>Cube Timer design kit</h1>
+  <p>Tokens: web/css/tokens.css. Components: web/css/base.css. Rules: DESIGN.md. All numbers on this page are sample data computed in the page.</p>
+</header>
+<div class="themes" id="themes">
+  <div class="theme" data-scheme="light"></div>
+  <div class="theme" data-scheme="dark"></div>
+</div>
+
+<template id="kit">
+  <h2 data-title></h2>
+
+  <section class="kit-sec">
+    <h2>Timer screen</h2>
+    <div class="screen">
+      <header class="appbar">
+        <div class="appbar__brand"><img src="../logo.svg" alt="">Cube Timer</div>
+        <nav class="tabs" role="tablist" aria-label="Sections">
+          <button class="tab" role="tab" aria-selected="true">Timer</button>
+          <button class="tab" role="tab" aria-selected="false">Solves</button>
+          <button class="tab" role="tab" aria-selected="false">Recordings</button>
+          <button class="tab" role="tab" aria-selected="false">Stats</button>
+          <button class="tab" role="tab" aria-selected="false">Guide</button>
+        </nav>
+        <div class="appbar__right">
+          <span class="appbar__status"><span class="dot dot--rec"></span>2 cameras recording<span class="sep">|</span><span class="num">41 GB free</span></span>
+          <select class="select select--sm" aria-label="Profile" style="width:auto"><option>Me</option></select>
+          <button class="icon-btn" aria-label="Add profile" data-icon="plus"></button>
+          <button class="icon-btn" aria-label="Switch theme" data-icon="moon"></button>
+          <button class="icon-btn" aria-label="Help" data-icon="help"></button>
+        </div>
+      </header>
+      <div class="timer-grid">
+        <div class="timer-main">
+          <div class="scramble-row">
+            <div class="scramble" data-scramble></div>
+            <button class="btn btn--sm" data-icon-before="play">Show me</button>
+          </div>
+          <div class="canvas stage">
+            <div class="box box--cam is-recording" style="left:1%;top:2%;width:58%;height:64%"><img src="../logo.svg" alt=""><span class="box__label"><span class="dot dot--rec"></span>Webcam</span></div>
+            <div class="box box--cam" style="left:61%;top:2%;width:38%;height:64%"><div class="box__msg"><span data-icon="phone"></span>Phone is not connected.<button class="btn btn--sm">Connect a phone</button></div></div>
+            <div class="box box--time" style="left:1%;top:69%;width:98%;height:29%"><span class="numeral armed" data-now></span></div>
+          </div>
+          <div class="canvas-bar">
+            <select class="select select--sm" aria-label="Layout" style="width:auto"><option>Two cameras</option></select>
+            <button class="btn btn--sm" data-icon-before="crop">Edit layout</button>
+            <button class="btn btn--sm" data-icon-before="plus">Add camera</button>
+            <span class="note">Recording starts when Space goes down.</span>
+          </div>
+        </div>
+        <aside class="side">
+          <div class="numeral" data-now></div>
+          <dl class="kv" data-kv></dl>
+          <div class="row">
+            <button class="btn btn--sm"><kbd>2</kbd>+2</button>
+            <button class="btn btn--sm"><kbd>D</kbd>DNF</button>
+            <button class="btn btn--sm btn--danger"><kbd>Del</kbd>Delete</button>
+          </div>
+          <div class="side__sec">
+            <h3>Cameras</h3>
+            <ul class="list">
+              <li class="list__row"><span class="dot dot--rec"></span><div class="list__main"><span class="list__title">Webcam</span><span class="list__sub">1280 × 720, recording</span></div><label class="switch-row"><input type="checkbox" class="switch" role="switch" checked aria-label="Record Webcam"></label></li>
+              <li class="list__row is-off"><span class="dot"></span><div class="list__main"><span class="list__title">Phone</span><span class="list__sub">Not connected</span></div><label class="switch-row"><input type="checkbox" class="switch" role="switch" aria-label="Record Phone"></label></li>
+            </ul>
+          </div>
+          <p class="hint">Hold <kbd>Space</kbd> until the time turns green, then let go to start.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="kit-sec">
+    <h2>Layout editing</h2>
+    <p>While editing, the side panel becomes the elements panel. The selected box gets the accent outline and eight handles; an offline camera shows a dashed placeholder so it can be placed in advance.</p>
+    <div class="screen timer-grid">
+      <div class="canvas stage">
+        <div class="box box--cam is-selected" style="left:2%;top:4%;width:56%;height:60%"><img src="../logo.svg" alt="">
+          <div class="box-tools"><button class="icon-btn icon-btn--sm" aria-label="Fit" data-icon="maximize"></button><button class="icon-btn icon-btn--sm" aria-label="Flip horizontally" data-icon="flip-h"></button><button class="icon-btn icon-btn--sm" aria-label="Flip vertically" data-icon="flip-v"></button><button class="icon-btn icon-btn--sm" aria-label="Crop" data-icon="crop"></button></div>
+          <i class="handle nw"></i><i class="handle n"></i><i class="handle ne"></i><i class="handle e"></i><i class="handle se"></i><i class="handle s"></i><i class="handle sw"></i><i class="handle w"></i>
+          <span class="box__label">Webcam</span></div>
+        <div class="box box--placeholder is-editing" style="left:61%;top:4%;width:37%;height:60%"><div class="box__msg" style="height:100%;align-content:center">Phone (offline)</div></div>
+        <div class="box box--time is-editing" style="left:2%;top:68%;width:96%;height:28%"><span class="numeral" data-now></span></div>
+      </div>
+      <aside class="side elements">
+        <div class="row"><h3 style="margin-right:auto">Elements</h3><button class="icon-btn" aria-label="Undo" data-icon="undo"></button><button class="icon-btn" aria-label="Redo" data-icon="redo" disabled></button></div>
+        <ul class="list">
+          <li class="list__row" aria-selected="true"><span data-icon="camera"></span><div class="list__main"><span class="list__title">Webcam</span><span class="list__sub">Fill, not flipped</span></div><div class="list__actions"><button class="icon-btn icon-btn--sm" aria-label="Bring to front" data-icon="layers"></button><button class="icon-btn icon-btn--sm" aria-label="Hide Webcam" aria-pressed="true" data-icon="eye"></button></div></li>
+          <li class="list__row is-off"><span data-icon="phone"></span><div class="list__main"><span class="list__title">Phone</span><span class="list__sub">Offline, placed</span></div><div class="list__actions"><button class="icon-btn icon-btn--sm" aria-label="Bring to front" data-icon="layers"></button><button class="icon-btn icon-btn--sm" aria-label="Hide Phone" aria-pressed="true" data-icon="eye"></button></div></li>
+          <li class="list__row"><span data-icon="play"></span><div class="list__main"><span class="list__title">Timer</span></div><div class="list__actions"><button class="icon-btn icon-btn--sm" aria-label="Bring to front" data-icon="layers"></button><button class="icon-btn icon-btn--sm" aria-label="Hide Timer" aria-pressed="true" data-icon="eye"></button></div></li>
+          <li class="list__row is-off"><span data-icon="flag"></span><div class="list__main"><span class="list__title">Averages</span><span class="list__sub">Hidden</span></div><div class="list__actions"><button class="icon-btn icon-btn--sm" aria-label="Show Averages" data-icon="eye-off"></button></div></li>
+        </ul>
+        <div class="elements__tools">
+          <button class="btn btn--sm" data-icon-before="plus">Add camera</button>
+          <button class="btn btn--sm">Reset</button>
+          <button class="btn btn--sm">Save as</button>
+          <button class="btn btn--sm" data-icon-before="lock">Lock</button>
+          <button class="btn btn--sm btn--danger" data-icon-before="trash">Delete</button>
+        </div>
+        <button class="btn btn--primary">Done</button>
+      </aside>
+    </div>
+  </section>
+
+  <section class="kit-sec">
+    <h2>Solves and stats</h2>
+    <div class="tiles" data-tiles></div>
+    <div class="panel chart-card">
+      <div class="chart-head"><h3>Time per solve</h3>
+        <div class="legend"><span><i class="d" style="background:var(--series-single)"></i>Single</span><span><i style="background:var(--series-ao5)"></i>ao5</span><span><i style="background:var(--series-ao12)"></i>ao12</span><span><i style="background:var(--hold)"></i>DNF</span></div>
+      </div>
+      <svg data-chart role="img" aria-label="Solve times with ao5 and ao12"></svg>
+    </div>
+    <div class="panel">
+      <table class="table" data-table>
+        <thead><tr><th class="num">#</th><th class="num">Time</th><th class="num">ao5</th><th class="num">ao12</th><th>Clips</th><th>Scramble</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="kit-sec">
+    <h2>Scramble player and notation</h2>
+    <div class="panel panel__body cube-panel">
+      <div class="cube-well"><div class="cube3d" data-cube></div></div>
+      <div style="display:grid;gap:var(--space-4)">
+        <div class="scramble" data-scramble-current></div>
+        <div class="row">
+          <button class="icon-btn" aria-label="Previous move" data-icon="chevron-right" style="transform:scaleX(-1)"></button>
+          <button class="btn btn--primary btn--sm" data-icon-before="pause">Pause</button>
+          <button class="icon-btn" aria-label="Next move" data-icon="chevron-right"></button>
+          <label class="switch-row muted" style="margin-left:var(--space-3)">Speed <select class="select select--sm" style="width:auto"><option>Normal</option></select></label>
+        </div>
+        <div class="move-grid">
+          <button class="btn move"><b>R</b><span>Right face, clockwise as you look at it</span></button>
+          <button class="btn move"><b>R'</b><span>Right face, counter-clockwise</span></button>
+          <button class="btn move"><b>U2</b><span>Top face, half turn</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kit-sec">
+    <h2>Guide and onboarding</h2>
+    <div class="panel panel__body guide">
+      <svg class="phone-ill" viewBox="0 0 180 300" role="img" aria-label="Phone settings screen, tapping Build number">
+        <rect x="6" y="4" width="168" height="292" rx="22" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+        <rect x="70" y="14" width="40" height="5" rx="2.5" fill="var(--rule)"/>
+        <text x="20" y="52" font-size="13" font-weight="600" fill="var(--ink)">About phone</text>
+        <g font-size="11" fill="var(--ink-2)">
+          <line x1="20" x2="160" y1="72" y2="72" stroke="var(--rule)"/><text x="20" y="92">Model</text>
+          <line x1="20" x2="160" y1="104" y2="104" stroke="var(--rule)"/><text x="20" y="124">Android version</text>
+          <rect x="14" y="136" width="152" height="30" rx="6" fill="var(--accent-bg)"/><text x="20" y="156" fill="var(--ink)" font-weight="500">Build number</text>
+          <line x1="20" x2="160" y1="176" y2="176" stroke="var(--rule)"/><text x="20" y="196">Kernel</text>
+        </g>
+        <circle class="tap" cx="112" cy="151" r="12" fill="none" stroke="var(--accent)" stroke-width="2"/>
+        <circle cx="112" cy="151" r="5" fill="var(--accent)"/>
+        <text x="90" y="250" text-anchor="middle" font-size="12" fill="var(--ink-2)">Tap 7 times</text>
+      </svg>
+      <div style="display:grid;gap:var(--space-4)">
+        <ol class="stepper" aria-label="Setup">
+          <li class="is-done">Your name</li><li aria-current="step">Camera</li><li>Try the timer</li><li>Tour</li>
+        </ol>
+        <h3>Turn on USB debugging</h3>
+        <ol>
+          <li>Open <strong>Settings</strong>, then <strong>About phone</strong>.</li>
+          <li>Tap <strong>Build number</strong> seven times. The phone says you are now a developer.</li>
+          <li>Go back, open <strong>Developer options</strong> and turn on <strong>USB debugging</strong>.</li>
+        </ol>
+        <div class="row"><button class="btn btn--primary">Next</button><button class="btn btn--ghost">Skip this step</button></div>
+      </div>
+    </div>
+    <div class="coach-demo" style="position:relative;height:220px;border:1px solid var(--rule);border-radius:var(--radius-lg);overflow:hidden;background:var(--bg)">
+      <div style="position:absolute;left:24px;top:24px" class="scramble">R U R' U' F2 D</div>
+      <div class="coach" style="position:absolute">
+        <div class="coach__spot" style="position:absolute;left:14px;top:16px;width:230px;height:46px"></div>
+        <div class="coach__pop" style="position:absolute;left:24px;top:80px">
+          <h3>Your scramble</h3>
+          <p>Turn the cube like this before each solve. Not sure how? Press Show me.</p>
+          <div class="coach__foot"><span class="coach__count">1 of 6</span><button class="btn btn--ghost btn--sm">Skip</button><button class="btn btn--sm">Back</button><button class="btn btn--primary btn--sm">Next</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kit-sec">
+    <h2>Components</h2>
+    <div class="row">
+      <button class="btn btn--primary">Save layout</button>
+      <button class="btn">Secondary</button>
+      <button class="btn btn--ghost">Ghost</button>
+      <button class="btn btn--danger" data-icon-before="trash">Delete</button>
+      <button class="btn" disabled>Disabled</button>
+      <button class="btn btn--sm" aria-pressed="true">Pressed</button>
+      <button class="btn btn--sm">Small</button>
+    </div>
+    <div class="row">
+      <span class="chip" aria-pressed="true">This session</span><span class="chip">All sessions</span><span class="chip">5 Dec, 21:40</span>
+      <span class="badge">3 clips</span><span class="badge badge--ok">Ready</span><span class="badge badge--rec"><span class="dot dot--rec"></span>Rec</span><span class="badge badge--warn">Slow upload</span><span class="badge badge--accent">PB</span>
+      <kbd>Space</kbd><kbd>Esc</kbd><kbd>Ctrl</kbd><kbd>Z</kbd>
+    </div>
+    <div class="cols">
+      <div class="field"><label for="f1">Your name</label><input id="f1" class="input" placeholder="For example, Sam"><span class="field__hint">Shown on your solves and in recordings.</span></div>
+      <div class="field"><label for="f2">Layout name</label><input id="f2" class="input" value="Two cameras" aria-invalid="true"><span class="field__error">A layout with this name exists.</span></div>
+      <div class="field"><label for="f3">Camera</label><select id="f3" class="select"><option>Webcam</option></select><label class="switch-row"><input type="checkbox" class="switch" role="switch" checked> Record this camera</label></div>
+    </div>
+    <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true">Connect a camera</button><button class="tab" role="tab" aria-selected="false">Layouts</button><button class="tab" role="tab" aria-selected="false">Notation</button></div>
+    <div class="banner"><span data-icon="warning"></span><span class="banner__text">No camera found. Plug one in or connect a phone.</span><button class="btn btn--sm">Add camera</button></div>
+    <div class="banner banner--warn"><span data-icon="warning"></span><span class="banner__text">Less than 3 GB free. Recording is paused until space is freed.</span></div>
+    <div class="banner banner--danger"><span data-icon="warning"></span><span class="banner__text">Phone clip upload failed. The solve is saved.</span><button class="btn btn--sm btn--ghost">Details</button></div>
+    <div class="cols demo-static">
+      <div class="menu" role="menu" aria-label="Help">
+        <button role="menuitem" data-icon-before="help">Guide</button>
+        <button role="menuitem" data-icon-before="play">Replay the tour</button>
+        <hr>
+        <button role="menuitem" data-icon-before="flag">Report a problem</button>
+        <button role="menuitem">About Cube Timer</button>
+      </div>
+      <div style="display:grid;gap:var(--space-3);align-content:start">
+        <span class="tooltip">Undo <kbd>Ctrl</kbd> <kbd>Z</kbd></span>
+        <div class="toast">Solve deleted.<button class="btn btn--ghost btn--sm">Undo</button></div>
+        <div class="empty"><strong>No recordings yet.</strong>Turn on a camera, then do a solve: its clips appear here.<button class="btn btn--sm" data-icon-before="plus">Add camera</button></div>
+      </div>
+      <div class="card">
+        <div class="card__media"><img src="../logo.svg" alt="" style="object-fit:contain;padding:18%"></div>
+        <div class="card__body"><span class="card__title num">14.21 <span class="badge badge--accent">PB</span></span><span class="card__meta">Today 21:46, 2 cameras</span></div>
+        <div class="card__actions"><button class="btn btn--sm" data-icon-before="play">Play</button><button class="icon-btn icon-btn--sm" aria-label="Star" data-icon="star"></button><button class="icon-btn icon-btn--sm" aria-label="Delete" data-icon="trash"></button></div>
+      </div>
+    </div>
+    <div class="demo-static">
+      <dialog class="modal" open>
+        <div class="modal__head"><h2>Report a problem</h2><button class="icon-btn" aria-label="Close" data-icon="close"></button></div>
+        <div class="modal__body"><div class="field"><label for="f4">What happened?</label><textarea id="f4" class="input" style="height:72px;padding-top:6px"></textarea></div><p class="muted">The report holds the app version, system, browser and camera states. It never holds your name, folders or network addresses.</p></div>
+        <div class="modal__foot"><button class="btn btn--ghost spacer">Copy report</button><button class="btn">Cancel</button><button class="btn btn--primary">Open GitHub issue</button></div>
+      </dialog>
+    </div>
+    <div class="icons" data-icons></div>
+  </section>
+
+  <section class="kit-sec">
+    <h2>Colour</h2>
+    <div class="swatches" data-swatches></div>
+    <table class="table contrast" data-contrast><thead><tr><th>Text</th><th>On</th><th class="num">Ratio</th><th class="num">Needs</th></tr></thead><tbody></tbody></table>
+  </section>
+</template>
+
+<script type="module">
+import { icon, ICON_NAMES } from "../js/icons.js";
+
+const q = new URLSearchParams(location.search);
+const themes = document.getElementById("themes");
+const only = q.get("only");
+if (only) {
+  themes.classList.add("only");
+  themes.querySelector(`.theme:not([data-scheme="${only}"])`).remove();
+  document.documentElement.dataset.theme = only;  // the kit header follows too
+}
+
+// Sample session: 20 solves in seconds, null = DNF. Every figure on the page is computed from these.
+const TIMES = [19.84, 17.92, 15.48, 19.03, 14.66, null, 16.20, 18.07, 13.87, 17.30, 15.91, 16.58, 18.44, 14.92, 15.36, 17.11, 14.21, 16.75, 13.98, 15.12];
+const SCRAMBLE = "R U2 F' L2 D B2 U' R2 F2 L' U R' D2 B";
+const eff = (t) => (t == null ? Infinity : t);
+function avg(list) {  // WCA rule: drop best and worst, mean of the rest; two or more DNF = DNF
+  const s = list.map(eff).sort((a, b) => a - b);
+  const mid = s.slice(1, -1);
+  return mid.includes(Infinity) ? Infinity : mid.reduce((a, b) => a + b, 0) / mid.length;
+}
+const aoAt = (n, i) => (i + 1 >= n ? avg(TIMES.slice(i + 1 - n, i + 1)) : null);
+const fmt = (s) => (s == null ? "—" : s === Infinity ? "DNF" : s.toFixed(2));
+const ao5 = TIMES.map((_, i) => aoAt(5, i)), ao12 = TIMES.map((_, i) => aoAt(12, i));
+const best = Math.min(...TIMES.map(eff));
+const last = TIMES.at(-1);
+// self-checks on the sample: the last ao5 is the mean of 15.91, 16.75, 15.12 after dropping 14.21 and 18.44
+const failed = [];
+const check = (ok, what) => { if (!ok) { failed.push(what); console.error("kit check failed:", what); } };
+check(fmt(ao5.at(-1)) === ((14.21 + 16.75 + 15.12) / 3).toFixed(2), "ao5");  // drops 13.98 and 17.11 from the last 5
+check(ao5[5] === avg(TIMES.slice(1, 6)) && ao5[5] !== Infinity, "one DNF counts as the worst");
+
+const NS = "http://www.w3.org/2000/svg";
+function chart(svg) {
+  const W = Math.max(320, Math.round(svg.getBoundingClientRect().width)), H = 220, m = { l: 36, r: 40, t: 14, b: 22 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const ys = [12, 14, 16, 18, 20];
+  const x = (i) => m.l + (i * (W - m.l - m.r)) / (TIMES.length - 1);
+  const y = (v) => m.t + ((20 - v) * (H - m.t - m.b)) / (20 - 12);
+  const add = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); return e; };
+  for (const v of ys) {
+    add("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "var(--chart-grid)" });
+    add("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--ink-2)" }).textContent = `${v}s`;
+  }
+  add("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--chart-axis)" });
+  TIMES.forEach((_, i) => { if (i % 4 === 0 || i === TIMES.length - 1) add("text", { x: x(i), y: H - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--ink-2)" }).textContent = i + 1; });
+  for (const [series, col, label] of [[ao12, "var(--series-ao12)", "ao12"], [ao5, "var(--series-ao5)", "ao5"]]) {
+    const pts = series.map((v, i) => [i, v]).filter(([, v]) => v != null && v !== Infinity);
+    if (!pts.length) continue;
+    add("path", { d: "M" + pts.map(([i, v]) => `${x(i)},${y(v)}`).join("L"), fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round" });
+    const [li, lv] = pts.at(-1);
+    add("text", { x: x(li) + 6, y: y(lv) + (label === "ao5" ? 12 : -4), "font-size": 11, fill: "var(--ink-2)" }).textContent = label;
+  }
+  TIMES.forEach((t, i) => {
+    if (t == null) { add("line", { x1: x(i), x2: x(i), y1: m.t - 8, y2: m.t, stroke: "var(--hold)", "stroke-width": 2 }); return; }
+    const pb = t === best;
+    add("circle", { cx: x(i), cy: y(t), r: pb ? 5 : 4, fill: "var(--series-single)", stroke: pb ? "var(--ink)" : "var(--chart-surface)", "stroke-width": 2 });
+  });
+}
+
+function contrast(root, rows) {
+  const lum = (c) => {
+    const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const probe = document.createElement("span");
+  root.append(probe);
+  const col = (token) => { probe.style.color = `var(${token})`; return getComputedStyle(probe).color; };
+  const out = rows.map(([fg, bg, need]) => {
+    const a = lum(col(fg)), b = lum(col(bg));
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    return { fg, bg, ratio: +ratio.toFixed(2), need, pass: ratio >= need };
+  });
+  probe.remove();
+  return out;
+}
+const PAIRS = [
+  ["--ink", "--bg", 4.5], ["--ink-2", "--bg", 4.5], ["--ink-3", "--bg", 4.5],
+  ["--ink-2", "--surface-2", 4.5], ["--ink-3", "--surface-2", 4.5], ["--ink-3", "--surface", 4.5],
+  ["--accent", "--bg", 4.5], ["--accent", "--accent-bg", 4.5], ["--on-primary", "--primary", 4.5],
+  ["--armed", "--bg", 4.5], ["--hold", "--bg", 4.5], ["--armed", "--armed-bg", 4.5], ["--rec", "--hold-bg", 4.5], ["--warn", "--warn-bg", 4.5],
+  ["--focus", "--bg", 3], ["--field", "--bg", 3], ["--field", "--surface-2", 3],
+  ["--series-single", "--chart-surface", 3], ["--series-ao5", "--chart-surface", 3], ["--series-ao12", "--chart-surface", 3],
+];
+const results = {};
+
+for (const root of document.querySelectorAll(".theme")) {
+  const scheme = root.dataset.scheme;
+  root.append(document.getElementById("kit").content.cloneNode(true));
+  root.querySelector("[data-title]").textContent = scheme === "dark" ? "Graphite (dark)" : "Paper (light)";
+  root.querySelectorAll("[data-icon]").forEach((e) => (e.innerHTML = icon(e.dataset.icon)));
+  root.querySelectorAll("[data-icon-before]").forEach((e) => e.insertAdjacentHTML("afterbegin", icon(e.dataset.iconBefore)));
+  root.querySelectorAll("[data-now]").forEach((e) => (e.textContent = fmt(last)));
+  root.querySelector("[data-scramble]").textContent = SCRAMBLE;
+  const moves = SCRAMBLE.split(" ");
+  root.querySelector("[data-scramble-current]").innerHTML = moves.map((mv, i) => (i === 4 ? `<span class="is-current">${mv}</span>` : mv)).join(" ");
+  root.querySelector("[data-kv]").innerHTML = [
+    ["ao5", fmt(ao5.at(-1))], ["ao12", fmt(ao12.at(-1))], ["Best", fmt(best)], ["Solves", String(TIMES.length)],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  root.querySelector("[data-tiles]").innerHTML = [
+    ["Best single", fmt(best)], ["Best ao5", fmt(Math.min(...ao5.filter((v) => v != null)))], ["ao12", fmt(ao12.at(-1))], ["DNF", `${TIMES.filter((t) => t == null).length} of ${TIMES.length}`],
+  ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("");
+  root.querySelector("[data-table] tbody").innerHTML = TIMES.map((t, i) => [t, i]).slice(-6).reverse().map(([t, i]) =>
+    `<tr${i === TIMES.length - 1 ? ' aria-selected="true"' : ""}><td class="num is-dim">${i + 1}</td><td class="num">${fmt(t)}${t === best ? ' <span class="badge badge--accent">PB</span>' : ""}</td><td class="num">${fmt(ao5[i])}</td><td class="num">${fmt(ao12[i])}</td><td>${t == null ? '<span class="badge">none</span>' : '<span class="badge badge--ok">2 clips</span>'}</td><td class="mono">${SCRAMBLE.split(" ").slice(0, 9).join(" ")}…</td></tr>`).join("");
+  chart(root.querySelector("[data-chart]"));
+  root.querySelector("[data-icons]").innerHTML = ICON_NAMES.map((n) => `<div>${icon(n, 20)}${n}</div>`).join("");
+  const faces = { U: Array(9).fill("u"), F: "fffrfufff".split(""), R: "rrbrrrdrr".split("") };
+  root.querySelector("[data-cube]").innerHTML = Object.entries(faces).map(([f, s]) => `<div class="face ${f}">${s.map((c) => `<i style="background:var(--cube-${c})"></i>`).join("")}</div>`).join("");
+  const tokens = ["--bg", "--surface", "--surface-2", "--stage", "--ink", "--ink-2", "--ink-3", "--rule", "--control", "--accent", "--armed", "--hold", "--rec", "--warn", "--series-single", "--series-ao12"];
+  root.querySelector("[data-swatches]").innerHTML = tokens.map((t) => `<div class="sw"><i style="background:var(${t})"></i><span>${t}</span></div>`).join("");
+  const res = contrast(root, PAIRS);
+  results[scheme] = res;
+  root.querySelector("[data-contrast] tbody").innerHTML = res.map((r) =>
+    `<tr><td class="mono">${r.fg}</td><td class="mono">${r.bg}</td><td class="num">${r.ratio.toFixed(2)}</td><td class="num">${r.pass ? "" : "FAIL "}${r.need}</td></tr>`).join("");
+}
+// The stage is black in both themes: check its text with the stage's own (dark) tokens.
+const st = document.createElement("div");
+st.className = "stage";
+document.body.append(st);
+results.stage = contrast(st, [["--ink", "--stage", 4.5], ["--ink-2", "--stage", 4.5], ["--armed", "--stage", 4.5], ["--hold", "--stage", 4.5]]);
+st.remove();
+document.body.dataset.contrast = JSON.stringify(results);
+document.body.dataset.height = document.documentElement.scrollHeight;  // for full-page screenshots
+document.body.dataset.checks = failed.length ? failed.join(",") : "ok";
+document.body.dataset.ready = "1";
+</script>
+</body>
+</html>

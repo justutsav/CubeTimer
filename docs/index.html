@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cube Timer: a Rubik's cube timer that films every solve</title>
+<meta name="description" content="Cube Timer times your Rubik's cube solves and films each one from this computer's camera and from phones. Free, open source, and everything stays on your computer.">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#install">Skip to the install steps</a>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="28" height="28">Cube Timer</a>
+    <nav aria-label="Page">
+      <a href="#install">Install</a>
+      <a href="#phone">Phone camera</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/justutsav/CubeTimer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div class="hero__text">
+      <h1>A cube timer that films every solve</h1>
+      <div>
+        <p>Time your solves with scrambles and averages. Film each one from this computer's camera and from phones. Everything stays on your computer.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#install">Install</a>
+          <a class="btn" href="https://github.com/justutsav/CubeTimer">See the code on GitHub</a>
+        </div>
+      </div>
+    </div>
+    <figure class="shot">
+      <picture>
+        <source srcset="assets/timer-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="assets/timer-light.png" width="1440" height="900" alt="The Cube Timer window: a scramble, the time 14.66, ao5 and PB figures, and a camera box on the black picture area.">
+      </picture>
+      <figcaption>The Timer tab. The green picture is a test camera.</figcaption>
+    </figure>
+  </div>
+
+  <section id="install">
+    <div class="wrap">
+      <div class="install__head">
+        <h2>Install it with one line</h2>
+        <p class="lead">Open a terminal, paste the line for your system and press Enter. If Python or ffmpeg is missing, the installer offers to install it. You also need Chrome, Edge, Brave or Chromium.</p>
+      </div>
+      <div class="os">
+        <div class="os__row">
+          <div>
+            <h3>Windows</h3>
+            <p class="note">In PowerShell</p>
+          </div>
+          <div>
+            <div class="cmd"><code>irm https://raw.githubusercontent.com/justutsav/CubeTimer/main/install.ps1 | iex</code></div>
+            <p class="os__after">Then open Cube Timer from the Start menu or the shortcut on your desktop.</p>
+          </div>
+        </div>
+        <div class="os__row">
+          <div>
+            <h3>macOS</h3>
+            <p class="note">In Terminal</p>
+          </div>
+          <div>
+            <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/justutsav/CubeTimer/main/install.sh | bash</code></div>
+            <p class="os__after">Then open Cube Timer from the Applications folder in your home folder, or from Launchpad.</p>
+          </div>
+        </div>
+        <div class="os__row">
+          <div>
+            <h3>Linux</h3>
+            <p class="note">In a terminal</p>
+          </div>
+          <div>
+            <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/justutsav/CubeTimer/main/install.sh | bash</code></div>
+            <p class="os__after">Then open Cube Timer from your app menu.</p>
+          </div>
+        </div>
+      </div>
+      <p class="install__more note">New to terminals, updating, uninstalling and a download without the installer are in the <a href="https://github.com/justutsav/CubeTimer#install">README</a>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap feature feature--layout">
+      <figure class="shot">
+        <picture>
+          <source srcset="assets/layout-edit-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="assets/layout-edit.png" width="1440" height="900" alt="The layout editor: the camera box, the timer, the averages and the PB on the black picture area, with handles to drag and resize, and a side panel listing every element.">
+        </picture>
+      </figure>
+      <div>
+        <h2>Arrange the picture your way</h2>
+        <p>Drag each camera and the time where you want them. Every solve is saved as one combined video that copies your layout, plus one clip per camera.</p>
+        <ul>
+          <li>Undo and redo every move.</li>
+          <li>Save several layouts and switch between them.</li>
+          <li>The combined video needs ffmpeg. Without it you keep each camera's own video.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap feature feature--notation">
+      <div>
+        <h2>Learn notation on a 3D cube</h2>
+        <p>R, U', F2: a short lesson in the built-in guide turns each move into a real turn of a cube you can look at. Pick a move and watch it.</p>
+        <ul>
+          <li>"Show me" plays any scramble on the cube.</li>
+          <li>The guide also covers cameras, layouts and what to do when something goes wrong.</li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <picture>
+          <source srcset="assets/notation-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="assets/notation.png" width="1440" height="900" alt="The Notation lesson in the guide: how R, R' and R2 are written, a list of face turns, and a 3D cube beside them.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+
+  <section id="phone" class="phone">
+    <div class="wrap">
+      <div class="phone__grid">
+        <div>
+          <h2>Use your phone as a camera</h2>
+          <p class="lead">Scan one QR code. There is nothing to install on the phone.</p>
+        </div>
+        <ol class="steps">
+          <li>In the app, click Add camera. A QR code appears.</li>
+          <li>Point the phone's camera at it and tap the link that pops up.</li>
+          <li>On the phone, tap Start camera and allow the camera.</li>
+        </ol>
+      </div>
+      <div class="phone__facts">
+        <p><strong>Same Wi-Fi</strong>The phone and the computer must be on the same Wi-Fi, or the computer on the phone's hotspot.</p>
+        <p><strong>The phone page</strong>The code in the app opens a small page that GitHub Pages serves from this site, under /CubeTimer/phone/. It only works with the secret code from the QR.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="privacy">
+    <div class="wrap">
+      <h2>Your solves stay yours</h2>
+      <div class="privacy__list">
+        <div>
+          <h3>On your computer</h3>
+          <p>Solves, videos and settings are stored on your computer. There are no accounts and no analytics.</p>
+        </div>
+        <div>
+          <h3>Video goes straight across</h3>
+          <p>To pair a phone, the public PeerJS server (<code>0.peerjs.com</code>) passes connection details between the two devices. It sees their network addresses and an id worked out from the pairing code, never the code itself. The video goes directly from the phone to your computer and is never relayed.</p>
+        </div>
+        <div>
+          <h3>Keep the QR to yourself</h3>
+          <p>Anyone with the pairing code could connect a camera to your app, so do not share a screenshot of the QR. "Reset pairing" makes a new code.</p>
+        </div>
+      </div>
+      <p class="note">The full list of what the app contacts is in the <a href="https://github.com/justutsav/CubeTimer#privacy">README</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="name">Cube Timer</p>
+    <ul>
+      <li><a href="https://github.com/justutsav/CubeTimer">Repository</a></li>
+      <li><a href="https://github.com/justutsav/CubeTimer/issues">Report a problem or ask a question</a></li>
+      <li><a href="https://github.com/justutsav/CubeTimer/blob/main/LICENSE">MIT licence</a></li>
+      <li><a href="https://github.com/justutsav/CubeTimer/blob/main/THIRD_PARTY.md">Credits</a></li>
+    </ul>
+    <p class="note">Set in Geist and Geist Mono (SIL Open Font License 1.1). The licence text is in assets/fonts/OFL.txt.</p>
+  </div>
+</footer>
+
+<script>
+// Adds a Copy button to each install command. Without script the commands stay selectable text.
+document.querySelectorAll(".cmd").forEach(function (box) {
+  var code = box.querySelector("code");
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn";
+  btn.textContent = "Copy";
+  btn.setAttribute("aria-label", "Copy the command for " + box.closest(".os__row").querySelector("h3").textContent);
+  btn.addEventListener("click", function () {
+    var done = function (ok) {
+      btn.textContent = ok ? "Copied" : "Press Ctrl+C";
+      setTimeout(function () { btn.textContent = "Copy"; }, 2000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code.textContent).then(function () { done(true); }, function () { done(false); });
+    } else {
+      var r = document.createRange();
+      r.selectNodeContents(code);
+      var s = getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      done(false);
+    }
+  });
+  box.appendChild(btn);
+});
+</script>
+</body>
+</html>

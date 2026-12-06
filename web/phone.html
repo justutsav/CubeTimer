@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube Timer camera</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column;
+         justify-content: center; align-items: center; gap: 18px; background: #0b0b0b; color: #eee;
+         font: 18px/1.4 system-ui, sans-serif; text-align: center; }
+  h1 { font-size: 22px; margin: 0; }
+  p { margin: 0; color: #aaa; max-width: 28em; }
+  button { font: inherit; font-size: 20px; min-width: 220px; padding: 18px 24px; border-radius: 12px;
+           border: 1px solid #333; background: #1c1c1c; color: #eee; }
+  button.go { background: #1f6f3a; border-color: #2f9a55; }
+  .live::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #e33; margin-right: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1 id="title">Cube Timer</h1>
+<p id="text">Connecting to the laptop…</p>
+<button id="go" class="go" hidden>Start camera</button>
+<button id="stop" hidden>Stop sending</button>
+<button id="retry" hidden>Reconnect</button>
+<script>
+// This phone films only after "Start camera" is tapped here (once per Cube Timer run).
+// The laptop opens this page through adb; it reaches the laptop as localhost (adb reverse).
+const id = new URLSearchParams(location.search).get("id");
+const $ = (x) => document.getElementById(x);
+async function call(action) {
+  const opts = action ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) } : {};
+  const r = await fetch(`/api/phone/${encodeURIComponent(id)}`, opts);
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+let shown = "", shownAt = 0;
+function show(text, buttons, live = false) {
+  if (buttons.join() !== shown) [shown, shownAt] = [buttons.join(), Date.now()];
+  $("text").textContent = text;
+  $("text").classList.toggle("live", live);
+  for (const b of ["go", "stop", "retry"]) $(b).hidden = !buttons.includes(b);
+}
+async function update(action) {
+  let c;
+  try {
+    c = await call(action);
+  } catch {
+    return show("Can't reach the laptop. Open Cube Timer there; it finds this phone by itself.", ["retry"]);
+  }
+  $("title").textContent = `Cube Timer · ${c.name}`;
+  if (!c.approved) return show("The laptop wants to use this phone's camera for your solves. Nothing is sent until you tap Start.", ["go"]);
+  if (!c.enabled) return show("Camera is turned off on the laptop.", ["stop"]);
+  if (c.state === "live") return show(c.recording ? "Recording a solve" : "Sending to the laptop", ["stop"], true);
+  if (c.state === "error") return show(`Camera problem: ${c.error}. It tries again by itself.`, ["retry", "stop"]);
+  if (c.state === "off") return show("Ready. It turns on when the laptop's layout shows this camera.", ["stop"]);
+  show("Starting the camera…", ["stop"]);
+}
+// Stop appears where Start was: a double tap on Start must not land on Stop
+const tap = (action) => () => Date.now() - shownAt > 800 && update(action);
+$("go").addEventListener("click", tap("start"));
+$("stop").addEventListener("click", tap("stop"));
+$("retry").addEventListener("click", tap("restart"));
+setInterval(() => update(), 2000);
+update();
+</script>
+</body>
+</html>
