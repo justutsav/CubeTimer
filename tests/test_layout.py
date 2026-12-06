@@ -69,7 +69,7 @@ class Presets(unittest.TestCase):
 
 class Store(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.con = db.connect(str(Path(self.tmp.name) / "t.db"))
 
     def tearDown(self):

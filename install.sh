@@ -20,11 +20,25 @@ offer() { # $1 = install command, or empty when no package manager is known
 
 package_command() { # $1 = python | ffmpeg; prints nothing when no package manager is known
   if [ "$(uname)" = Darwin ]; then
-    if command -v brew >/dev/null; then echo "brew install ${1/python/python@3.12}"; fi
+    # ffmpeg-full: Homebrew's plain ffmpeg cannot write text on video (see ffmpeg_ready)
+    if command -v brew >/dev/null; then local m=${1/python/python@3.12}; echo "brew install ${m/ffmpeg/ffmpeg-full}"; fi
   elif command -v apt-get >/dev/null; then echo "sudo apt-get install -y ${1/python/python3}"
   elif command -v dnf >/dev/null; then local x=${1/python/python3}; echo "sudo dnf install -y ${x/ffmpeg/ffmpeg-free}"
   elif command -v pacman >/dev/null; then echo "sudo pacman -S --needed $1"
   fi
+}
+
+# An ffmpeg that can write the time onto the combined video. On macOS Homebrew's plain ffmpeg cannot (it has
+# no drawtext filter); its ffmpeg-full can, and Homebrew keeps that one off the PATH (the app looks there too).
+ffmpeg_ready() {
+  [ "$(uname)" = Darwin ] || { command -v ffmpeg >/dev/null; return; }
+  local f filters
+  for f in /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg /usr/local/opt/ffmpeg-full/bin/ffmpeg "$(command -v ffmpeg || true)"; do
+    [ -x "$f" ] || continue
+    filters=$("$f" -hide_banner -filters 2>/dev/null) || continue
+    case $filters in *" drawtext "*) return 0 ;; esac
+  done
+  return 1
 }
 
 find_python() {
@@ -49,9 +63,13 @@ main() {
     py=$(find_python) || { echo "Python 3.10+ still not found. Install it from https://www.python.org and run this again."; exit 1; }
   fi
   echo "  Python: $py"
-  if ! command -v ffmpeg >/dev/null; then
-    echo "ffmpeg is missing. Without it Cube Timer keeps each camera's video but cannot build the combined video."
-    offer "$(package_command ffmpeg)" || echo "  Continuing without ffmpeg."
+  if ! ffmpeg_ready; then
+    if command -v ffmpeg >/dev/null; then
+      echo "The ffmpeg on this Mac cannot write text on video: the combined video would show no time."
+    else
+      echo "ffmpeg is missing. Without it Cube Timer keeps each camera's video but cannot build the combined video."
+    fi
+    offer "$(package_command ffmpeg)" || echo "  Continuing without it."
   fi
 
   mkdir -p "$ct_home" "$data"

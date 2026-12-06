@@ -3,11 +3,14 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import compose
 import layout
 
 FFMPEG = unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg not installed")
+# Homebrew's plain ffmpeg on macOS has no drawtext filter: the tests that look at the written text need one that has
+TEXT = unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe") and compose.has_drawtext(), "this ffmpeg cannot write text")
 
 
 def make_take(path, seconds, audio=False, color="testsrc"):
@@ -55,10 +58,56 @@ class Texts(unittest.TestCase):
         self.assertNotIn("enable=", pb_draw("PB 3.90"))  # an old PB is no news: shown from the first frame
 
 
-class Render(unittest.TestCase):
+class WithoutDrawtext(unittest.TestCase):
+    """An ffmpeg that cannot write text (Homebrew's plain ffmpeg on macOS) still gives a combined video, without text."""
+
+    def test_filter_list_decides(self):
+        with_it = " ... crop              V->V       Crop the input video.\n T.C drawtext          V->V       Draw text on top of video frames.\n"
+        without = " ... crop              V->V       Crop the input video.\n ... drawbox           V->V       Draw a colored box.\n"
+        try:
+            for listing, want in ((with_it, True), (without, False)):
+                compose._drawtext = None
+                with mock.patch.object(compose.subprocess, "run", return_value=mock.Mock(stdout=listing)):
+                    self.assertIs(compose.has_drawtext(), want)
+            compose._drawtext = None
+            with mock.patch.object(compose.subprocess, "run", side_effect=FileNotFoundError("ffmpeg")):
+                self.assertIs(compose.has_drawtext(), False)  # no ffmpeg at all
+            self.assertIsNone(compose._drawtext)  # and asked again next time: it may be installed by then
+        finally:
+            compose._drawtext = None
+
+    def test_text_left_out(self):
+        solve = {"started_at": 5000, "stopped_at": 9000}
+        boxes = layout.default_boxes([])
+
+        def graph(**kw):
+            args = compose.ffmpeg_args([], boxes, {"stats": "ao5 1.00", "pb": "PB 1.00"}, solve, "o.mp4", **kw)
+            return args[args.index("-filter_complex") + 1]
+
+        self.assertIn("drawtext", graph())
+        self.assertNotIn("drawtext", graph(text=False))
+
     @FFMPEG
+    def test_video_without_text_is_made(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp = Path(tmp)
+            make_take(tmp / "a.mkv", 8)
+            solve = {"started_at": 3000, "stopped_at": 5000}
+            inputs = [{"box": "cam:a", "path": str(tmp / "a.mkv"), "t0": 1000, "audio": False}]
+            out = tmp / "c.mp4"
+            r = compose.run(compose.ffmpeg_args(inputs, layout.default_boxes(["cam:a"]), {"stats": "x", "pb": "PB 1.00"}, solve,
+                                                str(out), pre=2000, text=False))
+            self.assertEqual(r.returncode, 0, r.stderr[-800:])
+            info = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height:format=duration", "-of", "compact",
+                                   str(out)], capture_output=True, text=True).stdout
+            self.assertIn("width=1920|height=1080", info)
+            self.assertAlmostEqual(float(info.split("duration=")[1].split()[0]), 6.0, delta=0.15)  # 2 s before + 2 s + 2 s after
+
+
+class Render(unittest.TestCase):
+    @TEXT
     def test_two_cameras_placed_synced_with_audio(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             tmp = Path(tmp)
             make_take(tmp / "a.mkv", 12, audio=True)
             make_take(tmp / "b.mkv", 12)
@@ -94,9 +143,9 @@ class Render(unittest.TestCase):
         self.assertIn("hflip,vflip", a)
         self.assertNotIn("flip", b)
 
-    @FFMPEG
+    @TEXT
     def test_flipped_pixels_really_move(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             tmp = Path(tmp)
             # left half white, right half black
             subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",

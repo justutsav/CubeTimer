@@ -5,6 +5,7 @@ import os
 import queue
 import re
 import shutil
+import socketserver
 import sys
 import threading
 import time
@@ -258,7 +259,7 @@ class Handler(BaseHTTPRequestHandler):
                     msg = b": keepalive\n\n"
                 self.wfile.write(msg)
                 self.wfile.flush()
-        except (BrokenPipeError, ConnectionResetError):
+        except ConnectionError:  # the page went away (Windows reports it as ConnectionAbortedError)
             pass
         finally:
             self.app.hub.unsubscribe(q)
@@ -433,7 +434,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "not found"}, 404)
         except (BadRequest, ValueError) as e:
             return self.send_json({"error": str(e)}, 400)
-        except (BrokenPipeError, ConnectionResetError):
+        except ConnectionError:  # the page went away mid-answer
             pass
 
     def do_GET(self):
@@ -454,6 +455,12 @@ class Server(ThreadingHTTPServer):
     # On Windows SO_REUSEADDR lets a second process listen on a port that is already taken: a double launch
     # would run two servers on one database. Elsewhere it only skips the wait after a restart.
     allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        # HTTPServer.server_bind also looks up this machine's full name (socket.getfqdn). Where that look-up is
+        # slow, the app would open late. Nothing here uses that name.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def make_server(data_dir, port=PORT, cams=None):
@@ -508,6 +515,16 @@ def watch_idle(httpd, bye_wait=8, lone_wait=45):
     return t
 
 
+def prefer_full_ffmpeg(env, platform, isdir=os.path.isdir):
+    """macOS: Homebrew's plain ffmpeg cannot write text on video. Its ffmpeg-full can, but Homebrew keeps that one
+    off the PATH: put its folder first, so every ffmpeg and ffprobe call of this run finds it."""
+    if platform != "darwin":
+        return
+    found = [d for d in ("/opt/homebrew/opt/ffmpeg-full/bin", "/usr/local/opt/ffmpeg-full/bin") if isdir(d)]
+    if found:
+        env["PATH"] = os.pathsep.join(found + [env.get("PATH", "")])
+
+
 def native_ready():
     """The Linux camera setup is in place: v4l2loopback devices and the vendored scrcpy (same path as cameras.SCRCPY)."""
     return (sys.platform.startswith("linux") and Path("/dev/video12").exists()
@@ -538,6 +555,7 @@ def _sigterm(*_):
 def main():
     import signal
     data = cubetimer.data_dir(os.environ)  # tests/demos point it elsewhere with CUBETIMER_DATA
+    prefer_full_ffmpeg(os.environ, sys.platform)
     port = int(os.environ.get("CUBETIMER_PORT") or PORT)
     httpd = make_server(data, port=port)
     # run.sh starts us in the background, where bash hands us SIGINT ignored; scrcpy inherited that, so every

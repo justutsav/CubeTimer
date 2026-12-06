@@ -40,7 +40,7 @@ def dump(con):
 
 class Migration(unittest.TestCase):
     def test_old_database_opens_intact(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             path = str(Path(d) / "cube.db")
             old = sqlite3.connect(path)
             old.executescript(OLD_SCHEMA)

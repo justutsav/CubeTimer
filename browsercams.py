@@ -46,7 +46,7 @@ def clean_crop(v):
 def duration(path):
     try:
         out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-                             capture_output=True, text=True, timeout=20).stdout.strip()
+                             capture_output=True, text=True, timeout=20, **compose.QUIET).stdout.strip()
         return float(out)
     except (OSError, ValueError, subprocess.SubprocessError):
         return 0.0
@@ -67,6 +67,7 @@ class BrowserCams:
         self.port = port or int(os.environ.get("CUBETIMER_PORT", server.PORT))
         self.jobs = {}  # solve id -> {"solve", "snapshot", "canvas", "timer", "cams": {cam id: {"clip", "state", "crop", ...}}}
         self.ffmpeg_warned = False
+        self.text_warned = False
         with app.lock:  # own table: the native backend never sees browser cameras
             app.con.execute("create table if not exists browser_cameras(id text primary key, name text, kind text, "
                             "record integer default 1, settings_json text default '{}')")
@@ -217,7 +218,7 @@ class BrowserCams:
             return "ok"
         r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(part), "-c", "copy",
                             *(["-movflags", "+faststart"] if ext == "mp4" else []), str(out)],
-                           capture_output=True, text=True, timeout=300)
+                           capture_output=True, text=True, timeout=300, **compose.QUIET)
         if r.returncode:
             print("remux failed:", r.stderr[-500:], flush=True)
         return "ok" if r.returncode == 0 and playable(out) else "failed"
@@ -271,7 +272,11 @@ class BrowserCams:
                 # the video begins when the first camera does (Space going down), at most 3 s before the solve:
                 # a fixed 3 s lead would open on black, because nothing is filmed before the hold
                 pre = max(0, min(3000, solve["started_at"] - min(i["t0"] for i in inputs)))
-                r = compose.run(compose.ffmpeg_args(inputs, snap["boxes"], snap["texts"], solve, str(out), pre=pre), nice=True)
+                text = compose.has_drawtext()
+                if not text and not self.text_warned:  # said once per run
+                    self.text_warned = True
+                    self.banner(compose.NO_TEXT)
+                r = compose.run(compose.ffmpeg_args(inputs, snap["boxes"], snap["texts"], solve, str(out), pre=pre, text=text), nice=True)
                 if r.returncode:
                     print("compose failed:", r.stderr[-500:], flush=True)
                 status = "ok" if r.returncode == 0 and playable(out) else "failed"

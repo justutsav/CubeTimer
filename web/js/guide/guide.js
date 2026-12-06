@@ -201,9 +201,10 @@ const PROBLEMS = `
         <p>Without ffmpeg each camera's video is kept, but the combined video is not made. Install it, then restart Cube Timer.</p>
         <dl class="guide-cmds">
           <div><dt>Windows</dt><dd><code>winget install Gyan.FFmpeg</code></dd></div>
-          <div><dt>macOS</dt><dd><code>brew install ffmpeg</code></dd></div>
+          <div><dt>macOS</dt><dd><code>brew install ffmpeg-full</code></dd></div>
           <div><dt>Ubuntu, Debian</dt><dd><code>sudo apt-get install -y ffmpeg</code></dd></div>
         </dl>
+        <p>On a Mac, Homebrew's plain <code>ffmpeg</code> cannot write text on video: the combined video is made, but it shows no time. <code>ffmpeg-full</code> can.</p>
       </div>
     </div>
     <div class="guide-prob">

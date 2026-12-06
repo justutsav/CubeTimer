@@ -1,5 +1,6 @@
 """Composed canvas video for one solve: each camera take placed and resized per the layout boxes,
 all aligned to the same window [start - 3 s, stop + 2 s], timer burned in, stats/PB as text."""
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -8,6 +9,9 @@ W, H, FPS = 1920, 1080, 30
 ROOT = Path(__file__).resolve().parent
 FONT_DIR = ROOT / "web" / "fonts"
 FONT_FILE = "Geist-Light.ttf"  # bare name: run() sets cwd=FONT_DIR, so a Windows drive colon never enters the filter
+# Windows: the app runs without a console (started from the shortcut), and there every ffmpeg or ffprobe run
+# would open a console window of its own. Pass **QUIET to each subprocess call that starts one.
+QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
 
 
 def fmt(ms, avg=False):
@@ -29,10 +33,30 @@ def texts(payload, solve_id):
             "pb": ("NEW PB " if "single" in row.get("pb_now", []) else "PB ") + fmt(best)}
 
 
+_drawtext = None
+
+
+def has_drawtext():
+    """Can this ffmpeg write text on video? Homebrew's plain ffmpeg on macOS cannot (built without freetype);
+    its ffmpeg-full can. Asked once per run; a failed ask is asked again."""
+    global _drawtext
+    if _drawtext is None:
+        try:
+            out = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True, timeout=20, **QUIET).stdout
+        except (OSError, subprocess.SubprocessError):
+            return False
+        _drawtext = any(line.split()[1:2] == ["drawtext"] for line in out.splitlines())  # " T.C drawtext  V->V  Draw text..."
+    return _drawtext
+
+
+NO_TEXT = ("This ffmpeg cannot write text on video, so the combined video shows no time. "
+           "On a Mac run: brew install ffmpeg-full. Then restart Cube Timer.")
+
+
 def run(args, nice=False, timeout=600):
     """Runs ffmpeg_args() output in the font folder (drawtext finds FONT_FILE there); every other path must be absolute."""
     pre = ["nice", "-n", "10"] if nice and shutil.which("nice") else []
-    return subprocess.run(pre + args, cwd=FONT_DIR, capture_output=True, text=True, timeout=timeout)
+    return subprocess.run(pre + args, cwd=FONT_DIR, capture_output=True, text=True, timeout=timeout, **QUIET)
 
 
 def crop_filter(crop):
@@ -56,8 +80,9 @@ def _text(label, b, size_frac, text, enable=None, expand=False):
     return "drawtext=" + ":".join(opts)
 
 
-def ffmpeg_args(inputs, boxes, texts, solve, out, pre=3000, post=2000):
-    """inputs: [{box, path, t0 (epoch ms of the take's first frame), audio (take has a usable track)}]."""
+def ffmpeg_args(inputs, boxes, texts, solve, out, pre=3000, post=2000, text=True):
+    """inputs: [{box, path, t0 (epoch ms of the take's first frame), audio (take has a usable track)}].
+    text=False leaves the timer, stats and PB out: for an ffmpeg that has no drawtext filter (has_drawtext())."""
     win = solve["started_at"] - pre
     dur = (solve["stopped_at"] + post - win) / 1000
     run = (solve["stopped_at"] - solve["started_at"]) / 1000
@@ -73,7 +98,8 @@ def ffmpeg_args(inputs, boxes, texts, solve, out, pre=3000, post=2000):
         used.append((i, max(-off, 0)))
     chains = [f"color=c=black:s={W}x{H}:r={FPS}:d={dur:.3f}[base]"]
     layers = sorted([(vis[i["box"]]["z"], n, ("cam", i, pad)) for n, (i, pad) in enumerate(used)] +
-                    [(b["z"], 100 + k, ("text", bid, None)) for k, (bid, b) in enumerate(vis.items()) if bid in ("timer", "stats", "pb")])
+                    [(b["z"], 100 + k, ("text", bid, None)) for k, (bid, b) in enumerate(vis.items())
+                     if text and bid in ("timer", "stats", "pb")])
     last = "base"
     for step, (_, _, (kind, item, pad)) in enumerate(layers):
         if kind == "cam":

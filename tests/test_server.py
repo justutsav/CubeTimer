@@ -30,7 +30,7 @@ def call(base, method, path, body=None, headers=None):
 
 class Server(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.data = Path(self.tmp.name)
         self.httpd = server.make_server(self.data, port=0)
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
@@ -353,7 +353,7 @@ class Server(unittest.TestCase):
 
 class IdleExit(unittest.TestCase):
     def test_idle_exit_after_bye(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             httpd = server.make_server(d, port=0)
             serving = threading.Thread(target=httpd.serve_forever, daemon=True)
             serving.start()
@@ -396,7 +396,7 @@ class IdleExit(unittest.TestCase):
 
 class PickBackend(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.con = server.db.connect(str(Path(self.tmp.name) / "t.db"))
 
     def tearDown(self):
@@ -420,7 +420,7 @@ class PickBackend(unittest.TestCase):
     def test_pick_backend_new_linux_without_setup_is_browser(self):
         self.assertEqual(server.pick_backend({}, self.con, "linux", False), "browser")
         self.assertEqual(server.pick_backend({}, self.con, "linux", True), "browser")  # stored: sticky
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             con = server.db.connect(str(Path(d) / "t.db"))
             self.assertEqual(server.pick_backend({}, con, "linux", True), "native")
             con.close()
@@ -430,11 +430,27 @@ class PickBackend(unittest.TestCase):
         self.assertEqual(server.db.get_setting(self.con, "backend"), "browser")
 
 
+class FullFfmpegOnMac(unittest.TestCase):
+    def test_keg_folder_goes_first_on_the_path(self):
+        arm, intel = "/opt/homebrew/opt/ffmpeg-full/bin", "/usr/local/opt/ffmpeg-full/bin"
+        env = {"PATH": "/usr/bin"}
+        server.prefer_full_ffmpeg(env, "darwin", lambda d: d == arm)
+        self.assertEqual(env["PATH"], os.pathsep.join([arm, "/usr/bin"]))
+        env = {"PATH": "/usr/bin"}
+        server.prefer_full_ffmpeg(env, "darwin", lambda d: d == intel)
+        self.assertEqual(env["PATH"], os.pathsep.join([intel, "/usr/bin"]))
+        for platform, there in (("darwin", False), ("linux", True), ("win32", True)):  # not installed, or not a Mac
+            env = {"PATH": "/usr/bin"}
+            server.prefer_full_ffmpeg(env, platform, lambda d: there)
+            self.assertEqual(env, {"PATH": "/usr/bin"})
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "reads /proc, and run.sh is the Linux launcher")
 class StartedInBackground(unittest.TestCase):
     def test_camera_children_can_be_stopped_with_sigint(self):
         """run.sh starts the server with '&', which hands it SIGINT ignored; scrcpy inherited that and every
         camera stop waited 6 s for SIGKILL. The server must undo it before starting cameras."""
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             env = {**os.environ, "CUBETIMER_DATA": d, "CUBETIMER_PORT": "8801", "CUBETIMER_NO_DISCOVER": "1",
                    "CUBETIMER_CAMERAS": "browser"}
             script = (f"python3 {Path(server.__file__).resolve()} > {d}/log 2>&1 & pid=$!; "

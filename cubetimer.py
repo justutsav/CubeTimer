@@ -101,7 +101,7 @@ def main():
     if not server_answers(url):
         data.mkdir(parents=True, exist_ok=True)
         start_server(data)
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + 30  # a first start on a slow or busy computer can take long
         while not server_answers(url):
             if time.monotonic() > deadline:
                 tell(f"Cube Timer did not start. Details are in {data / 'server.log'}")

@@ -671,7 +671,10 @@ class Cams:
             out.parent.mkdir(parents=True, exist_ok=True)
             inputs = [{"box": f"cam:{cam.id}", "path": str(tk["path"]), "t0": tk["t0"], "audio": cam.kind == "scrcpy-camera",
                        "crop": crop} for cam, tk, crop in sources]
-            args = compose.ffmpeg_args(inputs, snapshot["boxes"], snapshot["texts"], solve, str(out))
+            text = compose.has_drawtext()
+            if not text:
+                print(compose.NO_TEXT, flush=True)
+            args = compose.ffmpeg_args(inputs, snapshot["boxes"], snapshot["texts"], solve, str(out), text=text)
             r = compose.run(args, nice=True)
             if r.returncode:
                 print("compose failed:", r.stderr[-500:], flush=True)

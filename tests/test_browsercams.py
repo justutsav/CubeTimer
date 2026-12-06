@@ -44,7 +44,7 @@ class Base(unittest.TestCase):
     dir_name = "data"
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.app = server.App(Path(self.tmp.name) / self.dir_name)
         self.cams = self.app.cams = browsercams.BrowserCams(self.app, port=PORT)
         self.events = self.app.hub.subscribe()
@@ -293,6 +293,31 @@ class Uploads(Base):
         self.assertIn("width=1920|height=1080", info)
         # from the first camera frame (2 s before the solve: no black lead-in) + 1.5 s + 2 s after
         self.assertAlmostEqual(float(info.split("duration=")[1].split()[0]), 5.5, delta=0.15)
+
+
+class NoTextFilter(Base):
+    def test_ffmpeg_without_text_still_gives_a_combined_video(self):
+        """Homebrew's plain ffmpeg on macOS has no drawtext filter: the video is made without the time, and the page is told once."""
+        if not FFMPEG:
+            self.skipTest("ffmpeg not installed")
+        raw = make_mp4(Path(self.tmp.name) / "rec.mp4", 4)
+        self.add("b-0123abcd")
+        asked = []
+        real = compose.ffmpeg_args
+
+        def spy(*a, **kw):
+            asked.append(kw.get("text"))
+            return real(*a, **kw)
+
+        with unittest.mock.patch.object(compose, "has_drawtext", return_value=False), \
+                unittest.mock.patch.object(compose, "ffmpeg_args", side_effect=spy):
+            for _ in range(2):
+                sid = self.solve(["b-0123abcd"])
+                self.upload(sid, "b-0123abcd", raw)
+                self.assertTrue(wait_for(lambda: self.clips(sid)["canvas"]["status"] != "pending"))
+                self.assertEqual(self.clips(sid)["canvas"]["status"], "ok")
+        self.assertEqual(asked, [False, False])
+        self.assertEqual([e["message"] for e in self.events_named("banner")], [compose.NO_TEXT])  # once, not per solve
 
 
 class Paths(Base):

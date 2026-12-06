@@ -58,6 +58,8 @@ Needs: Python 3.10 or newer, ffmpeg (optional), and Chrome, Edge, Brave or Chrom
 
 The installer offers to install Python and ffmpeg for you with Homebrew. If you do not have Homebrew, it points you to https://brew.sh. The Python that comes with macOS is too old, and the installer skips it.
 
+For ffmpeg the installer offers Homebrew's `ffmpeg-full`. Homebrew's plain `ffmpeg` cannot write text on video: with it the combined video is still made, but it shows no time.
+
 In Terminal, run:
 
 ```bash
@@ -261,8 +263,10 @@ The same five as in the in-app guide (**Guide**, then **Problems**).
 | System | Command |
 | --- | --- |
 | Windows | `winget install Gyan.FFmpeg` |
-| macOS | `brew install ffmpeg` |
+| macOS | `brew install ffmpeg-full` |
 | Ubuntu, Debian | `sudo apt-get install -y ffmpeg` |
+
+**The combined video shows no time (macOS).** Homebrew's plain `ffmpeg` cannot write text on video. Run `brew install ffmpeg-full`, then restart Cube Timer. Cube Timer finds it by itself.
 
 **The cameras are asleep.** After 15 minutes with no key press and no mouse movement, this computer's cameras switch off to save power. Press any key or move the mouse on the page: they come back by themselves.
 

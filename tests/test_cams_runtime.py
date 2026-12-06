@@ -44,7 +44,7 @@ def wait_for(pred, timeout=5):
 
 class Runtime(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.app = server.App(Path(self.tmp.name))
         self.events = []
         self.app.hub.publish = lambda ev, data: self.events.append((ev, data))
@@ -247,7 +247,7 @@ class Runtime(unittest.TestCase):
                  ("DELETE", "/api/layouts/3", {}), ("DELETE", "/api/layouts/99", {}), ("PATCH", "/api/layouts/99", {"locked": True}),
                  ("GET", "/api/layouts", {})]
         via_cams = [self.cams.route(m, p, dict(b)) for m, p, b in steps]
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             app = server.App(Path(d))
             events = []
             app.hub.publish = lambda ev, data: events.append((ev, data))

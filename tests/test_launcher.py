@@ -18,15 +18,20 @@ ODD = "José O'Neil dir"  # space, apostrophe and a non-ASCII letter
 
 # Stands in for server.py: answers /api/app and notes its pid and the env it got, one line per start.
 STUB_SERVER = """
-import json, os
+import json, os, socketserver
 from http.server import BaseHTTPRequestHandler, HTTPServer
+print("stub: started", flush=True)
 with open(os.path.join(os.environ["CUBETIMER_DATA"], "starts.txt"), "a") as f:
     f.write(json.dumps([os.getpid(), os.environ.get("CUBETIMER_EXIT_WHEN_IDLE")]) + "\\n")
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
     def log_message(self, *a): pass
-HTTPServer(("127.0.0.1", int(os.environ["CUBETIMER_PORT"])), H).serve_forever()
+class S(HTTPServer):
+    server_bind = socketserver.TCPServer.server_bind  # as server.py: no look-up of this machine's name
+httpd = S(("127.0.0.1", int(os.environ["CUBETIMER_PORT"])), H)
+print("stub: listening", flush=True)
+httpd.serve_forever()
 """
 
 
@@ -59,7 +64,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual(cubetimer.data_dir({"CUBETIMER_DATA": "/tmp/x y"}), Path("/tmp/x y"))
 
     def test_installed_copy_keeps_data_beside_the_app_folder(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             app = Path(tmp) / "CubeTimer" / "app"
             app.mkdir(parents=True)
             self.assertEqual(cubetimer.default_data(app), app / "data")  # a plain download that happens to be called app
@@ -86,9 +91,13 @@ class Launcher(unittest.TestCase):
             with mock.patch.dict(os.environ, env), mock.patch.object(cubetimer, "SERVER", stub), \
                     mock.patch.object(cubetimer, "find_browser", return_value=None), \
                     mock.patch("webbrowser.open") as opened:
+                def log():  # what the stub wrote: shown when it did not come up
+                    path = data / "server.log"
+                    return "server.log: " + (path.read_text(errors="replace") if path.exists() else "(none)")
+
                 try:
-                    self.assertEqual(cubetimer.main(), 0)
-                    self.assertEqual(cubetimer.main(), 0)  # second run finds the server and starts none
+                    self.assertEqual(cubetimer.main(), 0, log())
+                    self.assertEqual(cubetimer.main(), 0, log())  # second run finds the server and starts none
                 finally:
                     starts = (data / "starts.txt").read_text().splitlines() if (data / "starts.txt").exists() else []
                     for line in starts:
@@ -97,7 +106,7 @@ class Launcher(unittest.TestCase):
             self.assertEqual(len(starts), 1)
             self.assertEqual(json.loads(starts[0])[1], "1")  # CUBETIMER_EXIT_WHEN_IDLE
             self.assertEqual(opened.call_args_list, [mock.call("http://127.0.0.1:8848")] * 2)
-            self.assertTrue((data / "server.log").exists())
+            self.assertIn("stub: listening", (data / "server.log").read_text())
 
 
 @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "install.sh is for macOS and Linux")
@@ -109,7 +118,7 @@ class InstallSh(unittest.TestCase):
                               capture_output=True, text=True, timeout=120, start_new_session=True)
 
     def test_install_sh_local_source(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             home = Path(tmp) / "home"
             ct = home / ODD / "CubeTimer"
             first = self.install(home, ct)
@@ -165,7 +174,7 @@ class PhonesUdev(unittest.TestCase):
             (dev.parent / f"{name}:1.0" / key).write_text(value + "\n")
 
     def test_rule_for_the_plugged_in_phone_only(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             tmp = Path(tmp)
             (tmp / "rules.d").mkdir()
             rules = tmp / "rules.d" / "51-test.rules"
