@@ -3,7 +3,7 @@
 // Needs the public PeerJS broker (0.peerjs.com) for the handshake, so it is skipped when the broker does not answer,
 // and always on CI (process.env.CI): a test must not depend on a third-party service there.
 import { expect } from "@playwright/test";
-import { serverTest } from "./helpers.mjs";
+import { serverTest, startTimer } from "./helpers.mjs";
 
 const test = serverTest();
 
@@ -87,9 +87,7 @@ test("phone pairs by link, shows a live picture, records a solve, drops and come
 
   // a solve records the phone
   const before = (await allSolves(page)).length;
-  await page.keyboard.down("Space");
-  await page.waitForTimeout(400);
-  await page.keyboard.up("Space");
+  await startTimer(page);
   await page.waitForTimeout(1500);
   await page.keyboard.press("Space");
   await expect.poll(async () => (await allSolves(page)).length).toBe(before + 1);

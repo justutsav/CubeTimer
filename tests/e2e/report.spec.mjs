@@ -108,7 +108,7 @@ test("Copy report puts the text on the clipboard", async ({ page }) => {
   await page.locator("#report-desc").fill("Copy me please");
   await page.locator("#report-copy").click(); // right after typing: it waits for the fresh text
   await expect(page.locator("#report-msg")).toHaveText("Copied");
-  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  const clip = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n"); // Windows hands the text back with CRLF line ends
   expect(clip).toBe(await page.locator("#report-text").innerText());
   expect(clip).toContain("Copy me please");
 });

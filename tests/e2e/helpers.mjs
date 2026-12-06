@@ -1,6 +1,6 @@
 // Shared by every browser test: one fresh server per spec file, with its own temp data folder and an
 // OS-chosen port, so spec files never collide and never touch real data.
-import { test as base } from "@playwright/test";
+import { expect, test as base } from "@playwright/test";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,6 +9,14 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PYTHON = process.env.CUBETIMER_PYTHON || (process.platform === "win32" ? "python" : "python3");
+
+/** Holds Space until the timer is armed, then lets go: the timer runs. The page arms after 300 ms, but on a busy
+ * test machine the key can arrive late, so a fixed wait sometimes let go too early and no solve began. */
+export async function startTimer(page) {
+  await page.keyboard.down("Space");
+  await expect(page.locator("#side-time")).toHaveClass(/\barmed\b/);
+  await page.keyboard.up("Space");
+}
 
 /** Starts tests/e2e/serve.py. `onboarded: false` leaves the first-run flow on (a brand-new user). */
 export async function startServer({ onboarded = true } = {}) {

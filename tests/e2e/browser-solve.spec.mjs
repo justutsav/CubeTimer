@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { serverTest } from "./helpers.mjs";
+import { serverTest, startTimer } from "./helpers.mjs";
 
 const test = serverTest();
 test.describe.configure({ mode: "serial" }); // one database for the file: each test builds on the one before
@@ -27,9 +27,7 @@ const camRows = async (page) => (await (await page.request.get("/api/cams")).jso
 /** Times one solve of about 1.5 s; `during` runs while the timer runs. Returns the new solve row. */
 async function solve(page, during) {
   const before = await allSolves(page);
-  await page.keyboard.down("Space");
-  await page.waitForTimeout(400);
-  await page.keyboard.up("Space");
+  await startTimer(page);
   await page.waitForTimeout(700);
   if (during) await during();
   await page.waitForTimeout(800);
@@ -160,9 +158,7 @@ test("a new hold while the last solve is still saving keeps that solve's video",
     await route.continue();
   });
   const before = await allSolves(page);
-  await page.keyboard.down("Space");
-  await page.waitForTimeout(400);
-  await page.keyboard.up("Space"); // the timer runs
+  await startTimer(page); // the timer runs
   await page.waitForTimeout(1200);
   await page.keyboard.press("Space"); // stop: the save is on its way
   await page.waitForTimeout(100);

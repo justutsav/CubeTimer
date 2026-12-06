@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { serverTest } from "./helpers.mjs";
+import { serverTest, startTimer } from "./helpers.mjs";
 
 const test = serverTest();
 test.describe.configure({ mode: "serial" }); // one database for the whole file: each test builds on the one before
@@ -19,9 +19,7 @@ const total = async (page) => (await sessions(page)).reduce((n, s) => n + s.solv
 
 async function solve(page) {
   const before = await total(page);
-  await page.keyboard.down("Space");
-  await page.waitForTimeout(400);
-  await page.keyboard.up("Space");
+  await startTimer(page);
   await page.waitForTimeout(300);
   await page.keyboard.press("Space");
   await expect.poll(() => total(page)).toBe(before + 1);
